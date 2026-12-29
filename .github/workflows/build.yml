@@ -1,0 +1,40 @@
+name: Build ValheimHUD
+on:
+  push:
+    branches: ['experimental/**', 'release/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: asboldyrev/ValheimModCore
+          ref: 41adf001e74fc93fc53fa759833126ea92748579
+          path: _core
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet run --project tests/HudTests/HudTests.csproj -c Release
+      - run: dotnet restore src/ValheimHUD.csproj --configfile src/NuGet.Config -p:CoreRoot="${{ github.workspace }}/_core"
+      - run: dotnet build src/ValheimHUD.csproj -c Release --no-restore -p:CoreRoot="${{ github.workspace }}/_core"
+      - run: python3 package_mod.py
+      - id: version
+        run: |
+          python3 -c 'import json; print("version=" + json.load(open("manifest.json"))["version_number"])' >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ValheimHUD-${{ steps.version.outputs.version }}
+          path: |
+            src/bin/Release/net462/ValheimHUD.dll
+            README.md
+            LICENSE
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ValheimHUD-${{ steps.version.outputs.version }}-Thunderstore
+          path: dist/*.zip
+          if-no-files-found: error

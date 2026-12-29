@@ -1,0 +1,14 @@
+# Development
+
+Keep the same workflow as ValheimInventory and ValheimNavigation: versioned experimental branches, CI tests and downloadable DLL/Thunderstore artifacts; test in game before making a release branch and publishing to Thunderstore. Initial branch experimental/0.1.0. No automatic Thunderstore upload.
+
+.NET SDK 8, net462, Pfhoenix.Valheim.ModProjectReferences 1.0.26, HarmonyX 2.10.2, Core release 0.2.4 pinned to 41adf001e74fc93fc53fa759833126ea92748579. The project reference is not bundled. For local builds check out that Core commit next to this repository, or use -p:CoreRoot=/path/to/core. Run:
+
+```sh
+dotnet run --project tests/HudTests/HudTests.csproj -c Release
+dotnet restore src/ValheimHUD.csproj --configfile src/NuGet.Config
+dotnet build src/ValheimHUD.csproj -c Release --no-restore
+python3 package_mod.py
+```
+
+Architecture: HudPlugin (localized live settings/lifecycle), SummonTracker (passive observation), SummonPolicy (pure rules/tests), HudAnchor (native HUD bounds), SummonView (Core-themed passive UI). Future buff module can set CustomBuffsActive when the original status area is released. The current module does not hide native status effects. Do not copy third-party mod code or assets; game trophy sprites are referenced only at runtime. No server install, patches, RPCs or ZDO writes. Unknown prefabs ignored. Read native follow target, not ZDO owner; duplicate loaded player names fail closed. Previously observed stationary summons are tracked while loaded; unload/disconnect clears observations. No claim to know the status of an unloaded summon. Durability is available only when the shield effect and fields are locally readable; known shield with unavailable durability uses the frame. The disappearance of an object is not proof of death. A locally observed death is tinted briefly; sudden destruction simply removes the icon.

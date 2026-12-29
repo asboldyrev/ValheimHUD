@@ -1,0 +1,10 @@
+{
+  "name": "ValheimHUD",
+  "version_number": "0.1.0",
+  "website_url": "https://github.com/asboldyrev/ValheimHUD/tree/experimental/0.1.0",
+  "description": "Compact native-themed summon HUD: individual skeleton and spirit icons, health and magic barriers. Client-only, powered by ValheimModCore.",
+  "dependencies": [
+    "denikson-BepInExPack_Valheim-5.4.2360",
+    "asboldyrev-ValheimModCore-0.2.4"
+  ]
+}

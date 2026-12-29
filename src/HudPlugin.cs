@@ -1,0 +1,99 @@
+using System;
+using System.Collections.Generic;
+using BepInEx;
+using BepInEx.Configuration;
+using UnityEngine;
+using ValheimModCore;
+
+namespace ValheimHUD
+{
+    [BepInPlugin(Guid, "ValheimHUD", Version)]
+    [BepInDependency(ModCore.Guid,"0.2.4")]
+    public sealed class HudPlugin : BaseUnityPlugin
+    {
+        public const string Guid = "asboldyrev.valheim.hud";
+        public const string Version = "0.1.0";
+        private ModRegistration registration;
+        private ConfigEntry<bool> show;
+        private ConfigEntry<int> size,gap,x,y;
+        private ConfigEntry<ShieldDisplay> shield;
+        private ConfigEntry<SummonPlacement> placement;
+        private readonly SummonTracker tracker = new SummonTracker();
+        private readonly HudAnchor anchor = new HudAnchor();
+        private readonly SummonView view = new SummonView();
+        private IReadOnlyList<SummonState> states = Array.Empty<SummonState>();
+        private Player lastPlayer;
+        private float nextScan;
+        private bool warned;
+        // The future custom status-effect module can set this when it owns
+        // (and has hidden) the vanilla buffs. No native buff changes in v0.1.
+        internal bool CustomBuffsActive { get; set; }
+        private static string L(string en,string ru,string de) => ModCore.Translate(en,ru,de);
+        private void Awake()
+        {
+            if (Application.isBatchMode || !ModCore.Ready) { enabled = false; return; }
+            show = Config.Bind("Summons","Enabled",true);
+            size = Range("Icon size",36,20,64);
+            gap = Range("Spacing",4,1,12);
+            x = Range("Horizontal offset",0,-180,180);
+            y = Range("Vertical offset",0,-180,80);
+            shield = Config.Bind("Summons","Shield indicator",ShieldDisplay.Bar);
+            placement = Config.Bind("Summons","Placement",SummonPlacement.Auto);
+            registration = ModCore.RegisterMod(Guid,"ValheimHUD");
+            var section = registration.AddSection(()=>L("Summons","Призванные существа","Beschworene Kreaturen"));
+            section.AddToggle(show,()=>L("Show summons","Показывать призванных существ","Beschworene Kreaturen anzeigen"));
+            section.AddSlider(size,()=>L("Icon size","Размер иконок","Symbolgröße"),20,64);
+            section.AddSlider(gap,()=>L("Spacing","Расстояние между иконками","Symbolabstand"),1,12);
+            section.AddSlider(x,()=>L("Horizontal offset","Смещение по горизонтали","Horizontaler Versatz"),-180,180);
+            section.AddSlider(y,()=>L("Vertical offset","Смещение по вертикали","Vertikaler Versatz"),-180,80);
+            section.AddChoice(shield,()=>L("Magic shield","Магический щит","Magischer Schild"),
+                new[]{ShieldDisplay.Bar,ShieldDisplay.Frame,ShieldDisplay.Off},v=>
+                v==ShieldDisplay.Bar?L("Bar","Полоска","Balken"):
+                v==ShieldDisplay.Frame?L("Frame","Рамка","Rahmen"):L("Off","Не показывать","Aus"));
+            section.AddChoice(placement,()=>L("Position","Положение","Position"),
+                new[]{SummonPlacement.Auto,SummonPlacement.Top},v=>
+                v==SummonPlacement.Auto?L("Under vanilla buffs","Под ванильными эффектами","Unter Statuseffekten"):
+                    L("Top (buff area)","Сверху (место эффектов)","Oben (Effektbereich)"));
+            Logger.LogInfo("ValheimHUD "+Version+": client-only summon HUD.");
+        }
+        private ConfigEntry<int> Range(string label,int def,int min,int max) => Config.Bind("Summons",label,def,
+            new ConfigDescription(label,new AcceptableValueRange<int>(min,max)));
+
+        private void LateUpdate()
+        {
+            try
+            {
+                var player = Player.m_localPlayer;
+                if (player != lastPlayer)
+                {
+                    Reset();
+                    lastPlayer = player;
+                }
+                if (show == null || !show.Value || player == null || player.IsDead() || !ModCore.Ready)
+                { Reset(); return; }
+                float now = Time.unscaledTime;
+                if (now >= nextScan)
+                {
+                    states = tracker.Scan(player,now);
+                    nextScan = now+.2f;
+                }
+                bool useVanilla = placement.Value == SummonPlacement.Auto && !CustomBuffsActive;
+                if (!anchor.TryGet(useVanilla,out var map,out var buffBottom))
+                { view.Hide(); return; }
+                view.Render(states,map,buffBottom,useVanilla,size.Value,gap.Value,x.Value,y.Value,shield.Value);
+                warned = false;
+            }
+            catch (Exception e)
+            {
+                view.Hide();
+                if (!warned) { warned = true; Logger.LogWarning("Summon HUD unavailable: "+e); }
+            }
+        }
+        private void Reset()
+        {
+            tracker.Clear(); states = Array.Empty<SummonState>(); nextScan = 0; view.Reset();
+        }
+        private void OnDisable() => Reset();
+        private void OnDestroy() { registration?.Dispose(); view.Dispose(); tracker.Clear(); }
+    }
+}
