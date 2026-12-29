@@ -42,6 +42,22 @@ static class Program
         Check(SummonPolicy.Top(100,80,true,6)==74,"below buffs");
         Check(SummonPolicy.Top(100,null,true,6)==100,"no buffs");
         Check(SummonPolicy.Top(100,80,false,6)==100,"replacement");
+        Check(SummonPolicy.DefaultSize==64 && SummonPolicy.MaxSize>SummonPolicy.DefaultSize,"icon default and range");
+        Check(SummonPolicy.DefaultGap==4 && SummonPolicy.DefaultX==0 && SummonPolicy.DefaultY==-64,"screenshot defaults");
+        var normal = new SummonCardLayout(64);
+        Check(normal.Height==72 && normal.Inset==2,"preserve overall previous size");
+        Check(normal.HealthHeight==4 && normal.ShieldHeight==2,"two distinct bar heights");
+        Check(normal.PictureTop(SummonKind.Skeleton)>normal.ArtTop,"skull optical correction");
+        Check(normal.PictureTop(SummonKind.Wolf)==normal.ArtTop,"unshifted spirit");
+        foreach(float size in new[]{14f,20f,36f,64f,96f})
+        {
+            var card = new SummonCardLayout(size);
+            Check(card.Width>2*card.Inset,"bars fit width "+size);
+            Check(card.Inset+card.HealthHeight<card.ShieldTop,"separated bars "+size);
+            Check(card.ShieldTop+card.ShieldHeight<card.ArtTop,"bars stay above art "+size);
+            Check(card.PictureTop(SummonKind.Skeleton)+card.ArtBottom<card.Height,"skull fits plate "+size);
+            Check(card.ArtTop+card.ArtBottom<card.Height,"portrait fits plate "+size);
+        }
         Console.WriteLine("Passed "+checks+" summon HUD policy checks.");
     }
 }

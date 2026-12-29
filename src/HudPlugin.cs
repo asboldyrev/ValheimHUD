@@ -12,7 +12,7 @@ namespace ValheimHUD
     public sealed class HudPlugin : BaseUnityPlugin
     {
         public const string Guid = "asboldyrev.valheim.hud";
-        public const string Version = "0.1.0";
+        public const string Version = "0.1.1";
         private ModRegistration registration;
         private ConfigEntry<bool> show;
         private ConfigEntry<int> size,gap,x,y;
@@ -33,16 +33,16 @@ namespace ValheimHUD
         {
             if (Application.isBatchMode || !ModCore.Ready) { enabled = false; return; }
             show = Config.Bind("Summons","Enabled",true);
-            size = Range("Icon size",36,20,64);
-            gap = Range("Spacing",4,1,12);
-            x = Range("Horizontal offset",0,-180,180);
-            y = Range("Vertical offset",0,-180,80);
+            size = Range("Icon size",SummonPolicy.DefaultSize,SummonPolicy.MinSize,SummonPolicy.MaxSize);
+            gap = Range("Spacing",SummonPolicy.DefaultGap,1,12);
+            x = Range("Horizontal offset",SummonPolicy.DefaultX,-180,180);
+            y = Range("Vertical offset",SummonPolicy.DefaultY,-180,80);
             shield = Config.Bind("Summons","Shield indicator",ShieldDisplay.Bar);
             placement = Config.Bind("Summons","Placement",SummonPlacement.Auto);
             registration = ModCore.RegisterMod(Guid,"ValheimHUD");
             var section = registration.AddSection(()=>L("Summons","Призванные существа","Beschworene Kreaturen"));
             section.AddToggle(show,()=>L("Show summons","Показывать призванных существ","Beschworene Kreaturen anzeigen"));
-            section.AddSlider(size,()=>L("Icon size","Размер иконок","Symbolgröße"),20,64);
+            section.AddSlider(size,()=>L("Icon size","Размер иконок","Symbolgröße"),SummonPolicy.MinSize,SummonPolicy.MaxSize);
             section.AddSlider(gap,()=>L("Spacing","Расстояние между иконками","Symbolabstand"),1,12);
             section.AddSlider(x,()=>L("Horizontal offset","Смещение по горизонтали","Horizontaler Versatz"),-180,180);
             section.AddSlider(y,()=>L("Vertical offset","Смещение по вертикали","Vertikaler Versatz"),-180,80);

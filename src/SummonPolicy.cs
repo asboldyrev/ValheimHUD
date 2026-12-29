@@ -5,8 +5,35 @@ namespace ValheimHUD
     internal enum SummonKind { Skeleton, Wolf, Boar, Moose, Bear, Unknown }
     internal enum ShieldDisplay { Bar, Frame, Off }
     internal enum SummonPlacement { Auto, Top }
+    // All coordinates are logical UI units relative to the card's top edge.
+    // The plate includes the former external bar area without shrinking the
+    // main portrait region. Geometry is constant across shield modes/states.
+    internal readonly struct SummonCardLayout
+    {
+        internal readonly float Width, Height, Inset, HealthHeight, ShieldHeight,
+            ShieldTop, ArtTop;
+        internal SummonCardLayout(float size)
+        {
+            float scale = Math.Max(.5f, Math.Min(1.5f, size/64f));
+            Width = size;
+            Inset = 2*scale;
+            HealthHeight = 4*scale;
+            ShieldHeight = 2*scale;
+            ShieldTop = Inset + HealthHeight + scale;
+            ArtTop = ShieldTop + ShieldHeight + scale;
+            Height = size + 8*scale;
+        }
+        internal float ArtBottom => Inset;
+        // The native skull trophy has noticeably more transparent area below
+        // its visible shape. Move its optical centre down without shifting the
+        // other species or drawing outside the portrait region.
+        internal float PictureTop(SummonKind kind)
+            => ArtTop + (kind == SummonKind.Skeleton ? Math.Min(6, Width*.08f) : 0);
+    }
     internal static class SummonPolicy
     {
+        internal const int DefaultSize = 64, MinSize = 20, MaxSize = 96;
+        internal const int DefaultGap = 4, DefaultX = 0, DefaultY = -64;
         internal static SummonKind Identify(string prefab)
         {
             switch (prefab)

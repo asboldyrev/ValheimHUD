@@ -17,7 +17,6 @@ namespace ValheimHUD
         private readonly List<SummonState> removed = new List<SummonState>();
         private readonly Dictionary<SummonKind, Sprite> sprites = new Dictionary<SummonKind, Sprite>();
         private ObjectDB database;
-        private const float HealthHeight = 4, ShieldHeight = 2;
 
         private sealed class Icon
         {
@@ -56,8 +55,8 @@ namespace ValheimHUD
             // against clipping if other mods/exceptional summon counts overflow.
             float actualSize = SummonPolicy.FitSize(maxCount, right - 4, size, gap);
             if (actualSize < 14) { Hide(); return; }
-            float extra = HealthHeight + 1 + (shieldMode == ShieldDisplay.Bar ? ShieldHeight + 1 : 0);
-            float rowHeight = actualSize + extra;
+            var layout = new SummonCardLayout(actualSize);
+            float rowHeight = layout.Height;
             int rows = skeletons > 0 && spirits > 0 ? 2 : 1;
             float totalHeight = rows * rowHeight + (rows-1) * gap;
             if (top < totalHeight + 2) { Hide(); return; }
@@ -80,7 +79,7 @@ namespace ValheimHUD
                 // Right-aligned rows grow towards the left, next to minimap.
                 Ui.Place(icon.Root,new Vector2(1,1),new Vector2(1,1),
                     -index * (actualSize+gap),-row * (rowHeight+gap),actualSize,rowHeight);
-                Update(icon,state,actualSize,shieldMode,extra);
+                Update(icon,state,layout,shieldMode);
             }
             foreach (var pair in icons)
                 if (!active.Contains(pair.Key)) removed.Add(pair.Key);
@@ -100,6 +99,7 @@ namespace ValheimHUD
             var i = new Icon { Root = Ui.Node(root,"Summon "+kind) };
             i.Portrait = u.Panel(i.Root,"Portrait",Surface.Card,1,false);
             i.Plate = i.Portrait.GetComponent<Image>();
+            Ui.Stretch(i.Portrait);
             var picture = Ui.Node(i.Portrait,"Native trophy");
             Ui.Stretch(picture,2,2,2,2);
             i.Picture = picture.gameObject.AddComponent<Image>();
@@ -107,10 +107,10 @@ namespace ValheimHUD
             i.Fallback = u.Text(i.Portrait, kind.ToString().Substring(0,1),TextRole.Caption,Tone.Ink,TextAlignmentOptions.Center,false);
             Ui.Stretch(i.Fallback.rectTransform,1,1,1,1);
 
-            i.Health = Flat(i.Root,"Health track",new Color32(27,25,22,255));
+            i.Health = Flat(i.Portrait,"Health track",new Color32(13,13,11,255));
             var fill = Flat(i.Health,"Health fill",Color.green);
             i.Fill = fill.GetComponent<Image>();
-            i.Shield = Flat(i.Root,"Barrier track",new Color32(28,36,43,255));
+            i.Shield = Flat(i.Portrait,"Barrier track",new Color32(12,21,28,255));
             i.ShieldFill = Flat(i.Shield,"Barrier fill",new Color32(100,190,239,255));
             i.Border = Ui.Node(i.Portrait,"Barrier frame");
             Ui.Stretch(i.Border);
@@ -131,18 +131,24 @@ namespace ValheimHUD
             }
             return i;
         }
-        private void Update(Icon i, SummonState state, float size, ShieldDisplay mode, float extra)
+        private void Update(Icon i, SummonState state, SummonCardLayout layout, ShieldDisplay mode)
         {
-            Ui.Place(i.Health,new Vector2(0,1),new Vector2(0,1),0,0,size,HealthHeight);
-            Ui.Place(i.Portrait,new Vector2(0,1),new Vector2(0,1),0,-extra,size,size);
-            Ui.Place(i.Shield,new Vector2(0,1),new Vector2(0,1),0,-HealthHeight-1,size,ShieldHeight);
+            // The same opaque Core plate is behind the portrait, health and
+            // shield tracks. Keep a small inset so both bars and the frame read
+            // clearly on bright snow, dark walls and other terrain.
+            float inset = layout.Inset;
+            float width = layout.Width - 2*inset;
+            Ui.Place(i.Health,new Vector2(0,1),new Vector2(0,1),inset,-inset,width,layout.HealthHeight);
+            Ui.Place(i.Shield,new Vector2(0,1),new Vector2(0,1),inset,-layout.ShieldTop,width,layout.ShieldHeight);
+            Ui.Stretch(i.Picture.rectTransform,inset,layout.ArtBottom,inset,layout.PictureTop(state.Kind));
+            Ui.Stretch(i.Fallback.rectTransform,inset,layout.ArtBottom,inset,layout.ArtTop);
             Fill(i.Fill.rectTransform,state.Health);
             i.Fill.color = state.Health <= .25f ? new Color32(193,61,51,255) :
                 state.Health <= .5f ? new Color32(207,163,66,255) : new Color32(91,161,75,255);
             i.Picture.sprite = SpriteFor(state.Kind);
             i.Picture.enabled = i.Picture.sprite != null;
             i.Fallback.gameObject.SetActive(i.Picture.sprite == null);
-            i.Fallback.fontSize = size*.56f;
+            i.Fallback.fontSize = layout.Width*.56f;
             i.Picture.color = state.Dead ? new Color(.6f,.22f,.22f,.65f) : Color.white;
             i.Plate.color = state.Dead ? new Color(1,.35f,.35f,1) : Color.white;
             bool barrier = state.ShieldPresent && !state.Dead && mode != ShieldDisplay.Off;
