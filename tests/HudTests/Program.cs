@@ -58,6 +58,30 @@ static class Program
             Check(card.PictureTop(SummonKind.Skeleton)+card.ArtBottom<card.Height,"skull fits plate "+size);
             Check(card.ArtTop+card.ArtBottom<card.Height,"portrait fits plate "+size);
         }
-        Console.WriteLine("Passed "+checks+" summon HUD policy checks.");
+        var hp = new MeterValue(75,100);
+        Check(hp.Available && hp.Fraction==.75f && hp.Text=="75 / 100","health readout");
+        Check(new MeterValue(120,100).Current==100,"resource clamp high");
+        Check(new MeterValue(-5,100).Current==0,"resource clamp low");
+        Check(!new MeterValue(float.NaN,100).Known,"nonfinite resource");
+        Check(!new MeterValue(0,-1).Known,"negative max");
+        var unused = new MeterValue(0,0);
+        Check(unused.Known && !unused.Available && !unused.Visible(false) && unused.Visible(true),"unused resource visibility");
+        Check(!default(MeterValue).Visible(true),"unknown resource not fabricated");
+        Check(!default(BarrierValue).Present,"no shield");
+        var barrier = new BarrierValue(true,120,30);
+        Check(barrier.Known && barrier.Capacity.Text=="90 / 120" && barrier.Capacity.Fraction==.75f,"barrier remaining");
+        Check(new BarrierValue(true,100,150).Capacity.Current==0,"exhausted barrier");
+        Check(new BarrierValue(true,0,0).Present && !new BarrierValue(true,0,0).Known,"unknown barrier");
+        var layout = new PlayerHudLayout(300,1920);
+        Check(layout.Fits && layout.Width==680 && layout.RightX==380,"default layout");
+        var narrow = new PlayerHudLayout(300,400);
+        Check(narrow.Fits && narrow.Width==400,"narrow screen width");
+        Check(!new PlayerHudLayout(300,200).Fits,"too narrow");
+        Check(PlayerHudLayout.FoodWidth(3,56)==176,"horizontal food row");
+        Check(PlayerHudLayout.FoodSize(3,140,56)==44,"food row fit");
+        Check(PlayerHudLayout.Avoid(10,110,10,50,5,120,0,30,6)==36,"lift overlapping bottom slots");
+        Check(PlayerHudLayout.Avoid(10,110,10,50,120,150,0,30,6)==10,"no lift on separate slot");
+        Check(PlayerHudLayout.Timer(65.2f)=="1:06" && PlayerHudLayout.Timer(-5)=="0:00","food duration");
+        Console.WriteLine("Passed "+checks+" HUD policy checks.");
     }
 }

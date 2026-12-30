@@ -13,3 +13,11 @@
 - Fresh config: 64 / 4 / 0 / -64, Auto, Bar. Upgrade from 0.1.0: existing configured values retained; verify slider max 96.
 - Compare skull optical centering against the original screenshot; check wolves, boars, bears and moose. At 20, 64 and 96 ensure health/barrier never leave the frame or overlap the portrait. Test dark walls, bright snow and bright sky.
 - With damaged/unshielded and shielded summons, verify equal card size, solid dark track to the right of the fill, clear differentiation between green/yellow/red health and blue shield, and no movement as shields appear or disappear.
+
+## Player HUD 0.2.0 (in-game)
+
+- Test fresh character and loaded mage: health/stamina numbers and fill, no food/eitr/adrenaline, then eat three foods, cast and sprint; verify timers and eitr; verify adrenaline with an equipped accessory.
+- Change boss power, check icon/cooldown during activation and expiry. Cast barrier, take damage, break/expire it: remaining absorption and maximum should match, bar disappears afterwards. No recast or damage changes.
+- Test all three food slots, expiration and replacement, 1080p/1440p/ultrawide, HUD scale and offsets, Inventory quick slots bottom/upper/both and construction mode. Look for overlap and clipping.
+- Toggle player HUD off/on in live ModCore settings, open/close big map, hide HUD, die/respawn, return to menu and load another world. Ensure vanilla controls reappear, no duplicate meters, status effects and summon panel unaffected. If HUD fails closed, capture BepInEx LogOutput.log and screen.
+- Run with and without ValheimInventory, ValHUD and BubbleBar; test while latter two are removed for full player HUD.

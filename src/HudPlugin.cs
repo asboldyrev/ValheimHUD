@@ -12,8 +12,9 @@ namespace ValheimHUD
     public sealed class HudPlugin : BaseUnityPlugin
     {
         public const string Guid = "asboldyrev.valheim.hud";
-        public const string Version = "0.1.1";
+        public const string Version = "0.2.0";
         private ModRegistration registration;
+        private PlayerHudModule playerHud;
         private ConfigEntry<bool> show;
         private ConfigEntry<int> size,gap,x,y;
         private ConfigEntry<ShieldDisplay> shield;
@@ -54,7 +55,8 @@ namespace ValheimHUD
                 new[]{SummonPlacement.Auto,SummonPlacement.Top},v=>
                 v==SummonPlacement.Auto?L("Under vanilla buffs","Под ванильными эффектами","Unter Statuseffekten"):
                     L("Top (buff area)","Сверху (место эффектов)","Oben (Effektbereich)"));
-            Logger.LogInfo("ValheimHUD "+Version+": client-only summon HUD.");
+            playerHud = new PlayerHudModule(Config, registration, m=>Logger.LogInfo(m), m=>Logger.LogWarning(m));
+            Logger.LogInfo("ValheimHUD "+Version+": client-only player and summon HUD.");
         }
         private ConfigEntry<int> Range(string label,int def,int min,int max) => Config.Bind("Summons",label,def,
             new ConfigDescription(label,new AcceptableValueRange<int>(min,max)));
@@ -64,6 +66,7 @@ namespace ValheimHUD
             try
             {
                 var player = Player.m_localPlayer;
+                playerHud?.Tick(player);
                 if (player != lastPlayer)
                 {
                     Reset();
@@ -93,7 +96,7 @@ namespace ValheimHUD
         {
             tracker.Clear(); states = Array.Empty<SummonState>(); nextScan = 0; view.Reset();
         }
-        private void OnDisable() => Reset();
-        private void OnDestroy() { registration?.Dispose(); view.Dispose(); tracker.Clear(); }
+        private void OnDisable() { playerHud?.Reset(); Reset(); }
+        private void OnDestroy() { playerHud?.Dispose(); registration?.Dispose(); view.Dispose(); tracker.Clear(); }
     }
 }

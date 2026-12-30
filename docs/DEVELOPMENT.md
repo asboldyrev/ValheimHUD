@@ -16,3 +16,7 @@ Architecture: HudPlugin (localized live settings/lifecycle), SummonTracker (pass
 ## 0.1.1
 
 Keep the total visual footprint at default size close to the tested 0.1.0 screenshot. Each card is a single opaque Core plate with two inset tracks and a separate portrait area. Reserve the shield area even when the barrier is absent, its strength is unknown, or the indicator is set to frame/off, so the icon does not move during combat. The skeleton trophy receives a small size-relative optical correction based on the test screenshot; other trophies are unshifted. Default icon size is 64 (range 20–96), gap 4, X 0, Y -64. Config keys are unchanged; existing user values are not overwritten. Test actual optical alignment and readable bar contrast in Valheim.
+
+## 0.2.0
+
+PlayerHudModule independently owns settings and lifecycle; PlayerHudData reads authoritative local runtime values, PlayerHudPolicy is pure layout/value logic, PlayerHudView draws a passive Core canvas; NativePlayerHud masks vanilla presentation using reversible CanvasGroups and checks for protected controls, falling back on missing bindings. BarrierReader shares passive shield reading with summon HUD. No third-party mod code or sprites included; food and power sprites are read from the game at runtime. Test native visibility and restoration in the actual game before any release.

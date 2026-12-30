@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 — experimental
+- New compact player resource HUD with health, stamina, eitr and adrenaline, centered Forsaken power and cooldown.
+- Horizontal food row with remaining duration; active barrier absorption meter and numeric readout.
+- ModCore settings, screen-space fit and ValheimInventory lower quick-slot avoidance.
+- Native widget presentation masks with fallback and restoration; no changes to game mechanics. In-game verification pending.
+
 ## 0.1.1 — experimental
 - Defaults based on the in-game test: icon size 64, spacing 4, horizontal offset 0, vertical offset -64. Icon size range extended to 20–96. Existing preferences retained.
 - Health and shield tracks moved inside the same opaque card, with solid dark tracks and inset edges. Card geometry no longer changes with shield mode or availability.

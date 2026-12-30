@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
-using HarmonyLib;
 using UnityEngine;
 
 namespace ValheimHUD
@@ -26,8 +24,6 @@ namespace ValheimHUD
         private readonly HashSet<Character> seen = new HashSet<Character>();
         private readonly List<Character> stale = new List<Character>();
         private readonly List<SummonState> visible = new List<SummonState>();
-        private static readonly FieldInfo ShieldTotal = AccessTools.Field(typeof(SE_Shield), "m_totalAbsorbDamage");
-        private static readonly FieldInfo ShieldDamage = AccessTools.Field(typeof(SE_Shield), "m_damage");
         private Player local;
         private long sequence;
         internal void Clear()
@@ -103,23 +99,10 @@ namespace ValheimHUD
         // fabricate barrier durability if those fields are unavailable.
         private static void ReadShield(Character character, SummonState item)
         {
-            item.ShieldPresent = false; item.ShieldKnown = false; item.Shield = 0;
-            var manager = character.GetSEMan();
-            if (manager == null) return;
-            foreach (var effect in manager.GetStatusEffects())
-            {
-                if (!(effect is SE_Shield shield)) continue;
-                item.ShieldPresent = true;
-                if (ShieldTotal?.GetValue(shield) is float total &&
-                    ShieldDamage?.GetValue(shield) is float damage && total > 0 &&
-                    !float.IsNaN(total) && !float.IsInfinity(total) &&
-                    !float.IsNaN(damage) && !float.IsInfinity(damage))
-                {
-                    item.ShieldKnown = true;
-                    item.Shield = SummonPolicy.Fraction(total - damage, total);
-                }
-                return;
-            }
+            var barrier = BarrierReader.Read(character);
+            item.ShieldPresent = barrier.Present;
+            item.ShieldKnown = barrier.Known;
+            item.Shield = barrier.Capacity.Fraction;
         }
     }
 }

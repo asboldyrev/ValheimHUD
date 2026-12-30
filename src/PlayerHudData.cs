@@ -1,0 +1,65 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using HarmonyLib;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ValheimHUD
+{
+    internal sealed class PlayerHudData
+    {
+        internal MeterValue Health,Stamina,Eitr,Adrenaline;
+        internal BarrierValue Shield;
+        internal Sprite PowerIcon;
+        internal string PowerCooldown;
+        internal bool PowerAvailable;
+        internal readonly List<Meal> Food=new List<Meal>(3);
+        internal struct Meal
+        {
+            internal Sprite Sprite;
+            internal float Seconds,Duration;
+            internal float Health,Stamina,Eitr;
+        }
+        // Optional API is resolved once. The rest of the player values use
+        // the ordinary getters, so no food or resource mechanics are changed.
+        private static readonly MethodInfo AdrenalineValue=AccessTools.Method(typeof(Player),"GetAdrenaline",Type.EmptyTypes);
+        private static readonly MethodInfo AdrenalineMax=AccessTools.Method(typeof(Player),"GetMaxAdrenaline",Type.EmptyTypes);
+        private static readonly FieldInfo PowerIconField=AccessTools.Field(typeof(Hud),"m_gpIcon");
+        private static readonly FieldInfo PowerCooldownField=AccessTools.Field(typeof(Hud),"m_gpCooldown");
+        internal bool Read(Player player,Hud hud)
+        {
+            Health=new MeterValue(player.GetHealth(),player.GetMaxHealth());
+            Stamina=new MeterValue(player.GetStamina(),player.GetMaxStamina());
+            Eitr=new MeterValue(player.GetEitr(),player.GetMaxEitr());
+            Adrenaline=ReadAdrenaline(player);
+            Shield=BarrierReader.Read(player);
+            Food.Clear();
+            var foods=player.GetFoods();
+            if(foods==null)return false;
+            foreach(var meal in foods)
+            {
+                if(meal==null||meal.m_item==null||meal.m_item.m_shared==null)return false;
+                var shared=meal.m_item.m_shared;
+                Food.Add(new Meal{Sprite=meal.m_item.GetIcon(),Seconds=meal.m_time,Duration=shared.m_foodBurnTime,
+                    Health=shared.m_food,Stamina=shared.m_foodStamina,Eitr=shared.m_foodEitr});
+            }
+            var icon=PowerIconField?.GetValue(hud) as Image;
+            var cooldown=PowerCooldownField?.GetValue(hud) as TMP_Text;
+            PowerAvailable=icon!=null&&icon.gameObject.activeInHierarchy&&icon.sprite!=null;
+            PowerIcon=PowerAvailable?icon.sprite:null;
+            PowerCooldown=PowerAvailable&&cooldown!=null?cooldown.text:"";
+            // No loss of vanilla information if an API has changed.
+            return Health.Available&&Stamina.Available&&Eitr.Known&&Adrenaline.Known&&icon!=null&&cooldown!=null;
+        }
+        private static MeterValue ReadAdrenaline(Player player)
+        {
+            if(AdrenalineValue==null||AdrenalineMax==null)return default;
+            object current=AdrenalineValue.Invoke(player,null), max=AdrenalineMax.Invoke(player,null);
+            if(current is float c&&max is float m)return new MeterValue(c,m);
+            if(current is int ci&&max is int mi)return new MeterValue(ci,mi);
+            return default;
+        }
+    }
+}
