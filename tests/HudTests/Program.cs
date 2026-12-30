@@ -88,10 +88,9 @@ static class Program
         Check(narrow.Fits && narrow.BarWidth(380)+narrow.OuterReserve+PlayerHudLayout.Gap+narrow.Power/2<=350.01f,"narrow screen fit left");
         Check(Math.Abs(narrow.BarWidth(200)/narrow.BarWidth(100)-2)<.0001f,"narrow screen proportional");
         Check(!new PlayerHudLayout(300,100,100,200,200).Fits,"too narrow");
-        Check(PlayerHudLayout.NumberFits(36,20) && !PlayerHudLayout.NumberFits(36,25),"number fit accounts for both insets");
         Check(PlayerHudLayout.NumberInset==8,"consistent numeric inset");
         Check(PlayerHudLayout.MinTrack>=2*PlayerHudLayout.NumberInset+20,"minimum numeral space");
-        Check(!PlayerHudLayout.LabelFits(40,25,48) && PlayerHudLayout.LabelFits(120,25,48),"measured title visibility");
+
         Check(layout.PrimaryHeight==36 && layout.SecondaryHeight==29 && layout.ShieldHeight==26,"larger default heights");
         foreach(float height in new[]{24f,36f,48f})
         {
@@ -102,6 +101,45 @@ static class Program
             Check(resized.Height==resized.ShieldY+resized.ShieldHeight && resized.Power>resized.Height,"guardian spans three rows "+height);
             Check(resized.IconSize<=resized.ShieldHeight && resized.IconSize<=resized.SecondaryHeight,"icons fit rows "+height);
             Check(resized.CenterX+resized.RightSide+resized.Power/2+PlayerHudLayout.Gap==resized.Width,"center geometry "+height);
+        }
+        Check(new MeterValue(21,25).MaximumDigits==2 && new MeterValue(9,220).MaximumDigits==3 &&
+            default(MeterValue).MaximumDigits==0,"stable capacity digit reserve");
+        var digits=new MeterTextExtent(33,25);
+        var title=new MeterTextExtent(115,25);
+        // Reproduce every possible primary slider height, including 24/26/32/36
+        // from the report, and all three proportionally scaled row heights.
+        for(int primary=24;primary<=48;primary++)
+        {
+            var bars=new PlayerHudLayout(300,960,960,380,220,primary);
+            foreach(float row in new[]{bars.PrimaryHeight,bars.SecondaryHeight,bars.ShieldHeight})
+            {
+                var fit=new MeterTextLayout(240,row,digits,title,true);
+                Check(fit.ShowLabel,"wide title survives height "+primary+"/"+row);
+                Check(fit.NumberFont>0 && fit.NumberWidth>0,"number survives height "+primary+"/"+row);
+                Check(fit.NumberFont*digits.Height/MeterTextLayout.ReferenceFont<=row-2*MeterTextLayout.VerticalInset+.001f,
+                    "number height fit "+primary+"/"+row);
+                Check(fit.LabelFont*title.Height/MeterTextLayout.ReferenceFont<=row-2*MeterTextLayout.VerticalInset+.001f,
+                    "title height fit "+primary+"/"+row);
+                Check(fit.NumberFont*digits.Width/MeterTextLayout.ReferenceFont+MeterTextLayout.WidthGuard<=fit.NumberWidth+.001f,
+                    "number width fit "+primary+"/"+row);
+                Check(fit.LabelFont*title.Width/MeterTextLayout.ReferenceFont+MeterTextLayout.WidthGuard<=fit.LabelWidth+.001f,
+                    "title width fit "+primary+"/"+row);
+                Check(fit.NumberWidth+fit.LabelWidth+MeterTextLayout.Gap<=240-2*PlayerHudLayout.NumberInset+.001f,
+                    "no overlap "+primary+"/"+row);
+                var tiny=new MeterTextLayout(36,row,new MeterTextExtent(22,25),title,true);
+                Check(!tiny.ShowLabel && tiny.NumberWidth==20 && tiny.NumberFont>0,"tiny track prioritizes number "+primary+"/"+row);
+                Check(tiny.NumberFont*22/MeterTextLayout.ReferenceFont+MeterTextLayout.WidthGuard<=tiny.NumberWidth+.001f,
+                    "tiny track number stays inside "+primary+"/"+row);
+                var icon=new MeterTextLayout(240,row,digits,title,false);
+                Check(!icon.ShowLabel&&icon.NumberWidth==224&&icon.NumberFont==fit.NumberFont,"icons preserve readout "+primary+"/"+row);
+            }
+        }
+        foreach(float width in new[]{36f,37.5f,65f,97.5f,150f,240f,570f})
+        foreach(float row in new[]{17f,19f,24f,29f,36f,48f})
+        {
+            var fit=new MeterTextLayout(width,row,digits,title,true);
+            Check(fit.NumberWidth>0&&fit.NumberFont>0&&fit.NumberWidth<=width-2*PlayerHudLayout.NumberInset+.001f,
+                "width/height sweep "+width+"/"+row);
         }
         Check(PlayerHudLayout.DefaultFoodSize==64 && PlayerHudLayout.FoodHeight(3,64)==200,"vertical food default and height");
         Check(PlayerHudLayout.FoodSize(3,140,64)==44,"vertical food fit");

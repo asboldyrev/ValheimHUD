@@ -17,6 +17,7 @@ namespace ValheimHUD
         internal bool Visible(bool showUnused)=>Available||(Known&&showUnused);
         internal static bool Finite(float value)=>!float.IsNaN(value)&&!float.IsInfinity(value);
         internal string Text=>Known?Number(Current):"—";
+        internal int MaximumDigits=>Known?Number(Maximum).Length:0;
         private static string Number(float value)=>Math.Ceiling(value).ToString("0");
     }
     internal readonly struct BarrierValue
@@ -31,6 +32,49 @@ namespace ValheimHUD
         }
     }
     internal enum MeterLabelMode { Text, Icons }
+
+    // All metrics are measured using an independent, fixed-size TMP probe.
+    // Fitting is deterministic and never relies on the live mesh/ellipsis.
+    internal readonly struct MeterTextExtent
+    {
+        internal readonly float Width,Height;
+        internal MeterTextExtent(float width,float height)
+        {
+            Width=Math.Max(0,width);Height=Math.Max(0,height);
+        }
+    }
+
+    internal readonly struct MeterTextLayout
+    {
+        internal const float ReferenceFont=18, VerticalInset=1, Gap=6, WidthGuard=3, MinLabelFont=9;
+        internal readonly float NumberFont,LabelFont,NumberWidth,LabelWidth;
+        internal readonly bool ShowLabel;
+        internal MeterTextLayout(float width,float height,MeterTextExtent number,MeterTextExtent label,bool wantsLabel)
+        {
+            float innerWidth=Math.Max(1,width-2*PlayerHudLayout.NumberInset);
+            float innerHeight=Math.Max(1,height-2*VerticalInset);
+            NumberFont=Fit(number,PlayerHudLayout.NumberFont(height),innerWidth-WidthGuard,innerHeight);
+            float numberSlot=Math.Min(innerWidth,(float)Math.Ceiling(number.Width*NumberFont/ReferenceFont+WidthGuard));
+            float availableLabel=Math.Max(0,innerWidth-numberSlot-Gap);
+            // A short row must not hide a label merely because of its height.
+            // Determine the height-limited font first, then test width.
+            float heightFont=Fit(label,Math.Min(16,PlayerHudLayout.NumberFont(height)),float.MaxValue,innerHeight);
+            LabelFont=Fit(label,heightFont,availableLabel-WidthGuard,innerHeight);
+            float minimum=Math.Min(MinLabelFont,heightFont);
+            ShowLabel=wantsLabel&&availableLabel>WidthGuard&&label.Width>0&&LabelFont+.0001f>=minimum;
+            NumberWidth=ShowLabel?numberSlot:innerWidth;
+            LabelWidth=ShowLabel?availableLabel:0;
+        }
+        private static float Fit(MeterTextExtent text,float preferred,float width,float height)
+        {
+            float w=text.Width>0?Math.Max(0,width)*ReferenceFont/text.Width:preferred;
+            float h=text.Height>0?Math.Max(0,height)*ReferenceFont/text.Height:preferred;
+            // Keep a finite positive font size, even for unusually long modded
+            // values. Real HUD tracks have at least 20 logical text units.
+            return Math.Max(.1f,Math.Min(preferred,Math.Min(w,h)));
+        }
+    }
+
 
     internal readonly struct PlayerHudLayout
     {
@@ -70,9 +114,6 @@ namespace ValheimHUD
         internal float BarWidth(float maximum)=>Math.Max(MinTrack,Math.Max(0,maximum)*UnitsPerPoint);
         internal float BarX(float width,bool left)=>left?LeftSide-width:RightX;
         internal static float NumberFont(float height)=>Math.Max(12,Math.Min(18,height-8));
-        internal static bool NumberFits(float barWidth,float measuredNumber)=>barWidth>=measuredNumber+2*NumberInset;
-        internal static bool LabelFits(float barWidth,float numberWidth,float labelWidth)
-            =>barWidth>=numberWidth+labelWidth+2*NumberInset+8;
         internal static float FillStart(float fraction,bool left)=>left?1-fraction:0;
         internal static float FillEnd(float fraction,bool left)=>left?1:fraction;
         internal static float FoodHeight(int count,float size)=>count>0?count*size+(count-1)*FoodGap:0;

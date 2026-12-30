@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3 — experimental
+- Fix intermittent missing resource numbers and labels when changing HUD bar height. Measure text on separate fixed-font probes, then fit width and height explicitly; do not use TMP ellipsis/autosizing for resource readouts.
+- Reserve numeric space based on maximum capacity digits so changing current value does not cause label flicker.
+- Keep number priority on very narrow bars; unchanged HUD layout, icons, settings and guardian/food behavior.
+- Add an exhaustive bar-height sweep and width/height text-fit regression checks.
+
 ## 0.2.2 — experimental
 - Current values only, always inside their resource tracks with consistent inner padding. Minimal legible track width; no floating or external numeric cards.
 - Icon labels default for fresh settings; the text option remains. Adjustable primary bar height (36, range 24–48), proportionally scaled secondary/shield rows, icons, and guardian power.

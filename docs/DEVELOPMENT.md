@@ -28,3 +28,7 @@ ResourceIcons embeds anti-aliased Lucide alpha masks at 48x48 (source assets and
 ## 0.2.2
 
 PlayerHudData obtains the selected guardian StatusEffect and remaining cooldown using GetGuardianPowerHUD. GuardianPowerArt uses the original game Sprite at runtime and caches one alpha-preserving grayscale sprite per selected power, reconstructing even trimmed/packed sprites via vertices/UVs. On GPU readback failure the original remains visible with opaque tint. NativePlayerHud masks the actual guardian group graphics (including backplates/touch visual), protecting separately referenced foreign HUD subtrees. PlayerHudView places all resource numbers inside each track, near the central tile, with padding; a minimum legible width protects very small capacities. Primary height is configurable; all rows and center tile track its scale. No game mechanics changed.
+
+## 0.2.3
+
+MeterTextLayout computes independent font and horizontal slots from fixed-reference text metrics, with finite positive numeric font size, two-dimensional fits, number priority, and stable digit reservation. PlayerHudView uses offscreen transparent TMP probes with explicit unbounded measurement dimensions and bounded caches, rather than calling GetPreferredValues on rendering components. Disable automatic fitting/ellipsis for resource text only; explicitly place the final rect and set font sizes. Tests sweep each supported primary height and scaled rows plus mixed width/height cases. No settings or gameplay changes.

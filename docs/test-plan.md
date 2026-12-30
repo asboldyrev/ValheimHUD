@@ -33,3 +33,7 @@
 - Change bar height to 24, 36 and 48; rows, external icons, center tile and bottom alignment should remain coherent. Test shield, depleted resources, food/no food, and Inventory lower quickslots.
 - Select and activate multiple boss powers; color at ready, grayscale during cooldown, no disappearance and no vanilla blank square next to the quickslots. Change powers during cooldown; verify visuals are restored when the module is disabled. GPU readback occurs once per selected power with a visible tinted fallback if needed.
 - Repeat portal and loading tests, and check no unrelated HUD or quickslot graphics are masked. Native guardian touch artwork is replaced as part of the HUD; keyboard/controller activation is unchanged.
+
+## 0.2.3
+- In text and icon modes, slowly drag bar-height slider through every value 24–48 (especially 24, 26, 32, 36) and width slider 160–440. Check wide health/stamina/eitr/shield numbers and text never vanish; short tracks may omit titles but must retain numbers. Repeat after changing resource values and at different UI scales.
+- Verify label space is stable when current value changes digits. No overlap, clipping, or detached numerals. Check guardian, food and summon panels unchanged.
