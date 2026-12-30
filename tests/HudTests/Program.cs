@@ -141,6 +141,19 @@ static class Program
             Check(fit.NumberWidth>0&&fit.NumberFont>0&&fit.NumberWidth<=width-2*PlayerHudLayout.NumberInset+.001f,
                 "width/height sweep "+width+"/"+row);
         }
+        var adrenalineName=new MeterTextExtent(82,25);
+        var adrenalineNumber=new MeterTextExtent(22,25);
+        var tallAdrenaline=new MeterTextLayout(97.5f,29,adrenalineNumber,adrenalineName,true);
+        var shortAdrenaline=new MeterTextLayout(97.5f,17,adrenalineNumber,adrenalineName,true);
+        Check(!tallAdrenaline.ShowLabel&&tallAdrenaline.NumberWidth==81.5f,"tall narrow adrenaline hides name rather than overlaps number");
+        Check(shortAdrenaline.ShowLabel,"short adrenaline can show both when space permits");
+        Check(MeterTextLayout.GlyphsFit(-10,-5,10,5,-12,-6,12,6),"glyph bounds fit");
+        Check(!MeterTextLayout.GlyphsFit(-13,-5,10,5,-12,-6,12,6),"glyph overhang left");
+        Check(!MeterTextLayout.GlyphsFit(-10,-5,13,5,-12,-6,12,6),"glyph overhang right");
+        Check(!MeterTextLayout.GlyphsFit(-10,-7,10,5,-12,-6,12,6),"glyph descent overflow");
+        Check(!MeterTextLayout.GlyphsFit(-10,-5,10,7,-12,-6,12,6),"glyph ascent overflow");
+        Check(!MeterTextLayout.GlyphsFit(float.NaN,-5,10,5,-12,-6,12,6),"invalid glyph bounds");
+        Check(!MeterTextLayout.GlyphsFit(0,0,0,0,-12,-6,12,6),"empty glyph bounds");
         Check(PlayerHudLayout.DefaultFoodSize==64 && PlayerHudLayout.FoodHeight(3,64)==200,"vertical food default and height");
         Check(PlayerHudLayout.FoodSize(3,140,64)==44,"vertical food fit");
         Check(PlayerHudLayout.Avoid(10,110,10,50,5,120,0,30,6)==36,"lift overlapping bottom slots");

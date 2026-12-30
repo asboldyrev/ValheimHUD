@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.4 — experimental
+- Prevent resource name and current-value overlap on narrow tracks (notably adrenaline at taller configured bar heights).
+- Check actual TMP glyph bounds as well as independent font measurements; use separate clipped text viewports. Current values retain priority; names hide entirely when insufficient space exists.
+- Apply to every resource, preserve icons, placement, colors, bar geometry and saved settings. Add regression checks for the narrow adrenaline track and glyph overflow.
+
 ## 0.2.3 — experimental
 - Fix intermittent missing resource numbers and labels when changing HUD bar height. Measure text on separate fixed-font probes, then fit width and height explicitly; do not use TMP ellipsis/autosizing for resource readouts.
 - Reserve numeric space based on maximum capacity digits so changing current value does not cause label flicker.

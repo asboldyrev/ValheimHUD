@@ -32,3 +32,7 @@ PlayerHudData obtains the selected guardian StatusEffect and remaining cooldown 
 ## 0.2.3
 
 MeterTextLayout computes independent font and horizontal slots from fixed-reference text metrics, with finite positive numeric font size, two-dimensional fits, number priority, and stable digit reservation. PlayerHudView uses offscreen transparent TMP probes with explicit unbounded measurement dimensions and bounded caches, rather than calling GetPreferredValues on rendering components. Disable automatic fitting/ellipsis for resource text only; explicitly place the final rect and set font sizes. Tests sweep each supported primary height and scaled rows plus mixed width/height cases. No settings or gameplay changes.
+
+## 0.2.4
+
+Preferred TMP metrics can underestimate visible fallback glyph bounds. Measure using fixed-size probes with the matching text style, then validate live generated bounds whenever text layout inputs change. Separate RectMask2D viewports provide a hard no-overlap boundary. A name that cannot fit at its height-appropriate font size is omitted instead of horizontally compressed; the numeric value receives the entire inset region and is fitted to actual glyph bounds. Verify in-game fonts and clipping at every slider height.

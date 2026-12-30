@@ -46,7 +46,7 @@ namespace ValheimHUD
 
     internal readonly struct MeterTextLayout
     {
-        internal const float ReferenceFont=18, VerticalInset=1, Gap=6, WidthGuard=3, MinLabelFont=9;
+        internal const float ReferenceFont=18, VerticalInset=1, Gap=6, WidthGuard=4;
         internal readonly float NumberFont,LabelFont,NumberWidth,LabelWidth;
         internal readonly bool ShowLabel;
         internal MeterTextLayout(float width,float height,MeterTextExtent number,MeterTextExtent label,bool wantsLabel)
@@ -56,14 +56,23 @@ namespace ValheimHUD
             NumberFont=Fit(number,PlayerHudLayout.NumberFont(height),innerWidth-WidthGuard,innerHeight);
             float numberSlot=Math.Min(innerWidth,(float)Math.Ceiling(number.Width*NumberFont/ReferenceFont+WidthGuard));
             float availableLabel=Math.Max(0,innerWidth-numberSlot-Gap);
-            // A short row must not hide a label merely because of its height.
-            // Determine the height-limited font first, then test width.
-            float heightFont=Fit(label,Math.Min(16,PlayerHudLayout.NumberFont(height)),float.MaxValue,innerHeight);
-            LabelFont=Fit(label,heightFont,availableLabel-WidthGuard,innerHeight);
-            float minimum=Math.Min(MinLabelFont,heightFont);
-            ShowLabel=wantsLabel&&availableLabel>WidthGuard&&label.Width>0&&LabelFont+.0001f>=minimum;
+            // Keep the label at its height-limited size. Do not squeeze a
+            // long name into the numeric slot; hide it cleanly instead.
+            LabelFont=Fit(label,Math.Min(16,PlayerHudLayout.NumberFont(height)),float.MaxValue,innerHeight);
+            float neededLabel=label.Width*LabelFont/ReferenceFont+WidthGuard;
+            ShowLabel=wantsLabel&&label.Width>0&&availableLabel>=neededLabel;
             NumberWidth=ShowLabel?numberSlot:innerWidth;
             LabelWidth=ShowLabel?availableLabel:0;
+        }
+        // Runtime glyph bounds are checked in the text component's local
+        // coordinates after TMP generates the actual mesh.
+        internal static bool GlyphsFit(float minX,float minY,float maxX,float maxY,
+            float left,float bottom,float right,float top)
+        {
+            const float tolerance=.25f;
+            return MeterValue.Finite(minX)&&MeterValue.Finite(minY)&&MeterValue.Finite(maxX)&&MeterValue.Finite(maxY)&&
+                maxX>minX&&maxY>minY&&minX>=left-tolerance&&maxX<=right+tolerance&&
+                minY>=bottom-tolerance&&maxY<=top+tolerance;
         }
         private static float Fit(MeterTextExtent text,float preferred,float width,float height)
         {

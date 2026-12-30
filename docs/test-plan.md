@@ -37,3 +37,6 @@
 ## 0.2.3
 - In text and icon modes, slowly drag bar-height slider through every value 24–48 (especially 24, 26, 32, 36) and width slider 160–440. Check wide health/stamina/eitr/shield numbers and text never vanish; short tracks may omit titles but must retain numbers. Repeat after changing resource values and at different UI scales.
 - Verify label space is stable when current value changes digits. No overlap, clipping, or detached numerals. Check guardian, food and summon panels unchanged.
+
+## 0.2.4
+- In text mode, test the 65-capacity adrenaline track at width 300 per 200 points, every primary bar height 24–48, including the reported large-height overlap at 0. Test values 0, 9, 10, 65. At each size show the whole name only if it fits beside the number, otherwise show only the number. Check health, eitr, stamina and barrier at small/large maximum values, mirrored edges, multiple languages and UI scales; switch between text and icons live. No clipping, overlap or missing numeric value.
