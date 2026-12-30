@@ -16,7 +16,7 @@ namespace ValheimHUD
         internal bool Available=>Known&&Maximum>0;
         internal bool Visible(bool showUnused)=>Available||(Known&&showUnused);
         internal static bool Finite(float value)=>!float.IsNaN(value)&&!float.IsInfinity(value);
-        internal string Text=>Known?Number(Current)+" / "+Number(Maximum):"—";
+        internal string Text=>Known?Number(Current):"—";
         private static string Number(float value)=>Math.Ceiling(value).ToString("0");
     }
     internal readonly struct BarrierValue
@@ -34,30 +34,45 @@ namespace ValheimHUD
 
     internal readonly struct PlayerHudLayout
     {
-        internal const float Gap=8, Power=92, PrimaryHeight=28, SecondaryHeight=22, ShieldHeight=20;
-        internal const float SecondaryY=0, PrimaryY=26, ShieldY=58, Height=78;
+        internal const float Gap=8, RowGap=4, DefaultPrimaryHeight=36, MinPrimaryHeight=24, MaxPrimaryHeight=48;
         internal const float FoodGap=4, DefaultFoodSize=64, ReferenceCapacity=200;
-        internal const float MinTrack=6, IconSize=22, IconGap=4, OuterReserve=124;
+        internal const float MinTrack=36, IconGap=4, NumberInset=8;
         internal readonly float UnitsPerPoint,LeftMax,RightMax,LeftSide,RightSide;
-        internal PlayerHudLayout(float desiredWidth,float leftAvailable,float rightAvailable,float leftCapacity,float rightCapacity)
+        internal readonly float PrimaryHeight,SecondaryHeight,ShieldHeight,PrimaryY,ShieldY,Height,Power,IconSize,OuterReserve;
+        private readonly bool hasRoom;
+        internal PlayerHudLayout(float desiredWidth,float leftAvailable,float rightAvailable,float leftCapacity,float rightCapacity,
+            float primaryHeight=DefaultPrimaryHeight)
         {
+            PrimaryHeight=Math.Max(MinPrimaryHeight,Math.Min(MaxPrimaryHeight,primaryHeight));
+            SecondaryHeight=Secondary(PrimaryHeight);ShieldHeight=Shield(PrimaryHeight);
+            PrimaryY=SecondaryHeight+RowGap;ShieldY=PrimaryY+PrimaryHeight+RowGap;
+            Height=ShieldY+ShieldHeight;Power=PowerWidth(PrimaryHeight);
+            IconSize=ShieldHeight;OuterReserve=IconSize+IconGap;
             LeftMax=Math.Max(0,leftCapacity);RightMax=Math.Max(0,rightCapacity);
             float le=Math.Max(0,leftAvailable-Power/2-Gap-OuterReserve);
             float re=Math.Max(0,rightAvailable-Power/2-Gap-OuterReserve);
+            hasRoom=le>=MinTrack&&re>=MinTrack;
             UnitsPerPoint=Math.Max(0,Math.Min(desiredWidth/ReferenceCapacity,
                 Math.Min(LeftMax>0?le/LeftMax:float.MaxValue,RightMax>0?re/RightMax:float.MaxValue)));
-            LeftSide=BarWidth(LeftMax)+OuterReserve;RightSide=BarWidth(RightMax)+OuterReserve;
+            LeftSide=Math.Max(MinTrack,LeftMax*UnitsPerPoint)+OuterReserve;
+            RightSide=Math.Max(MinTrack,RightMax*UnitsPerPoint)+OuterReserve;
         }
-        internal bool Fits=>UnitsPerPoint>0;
+        private static float Secondary(float height)=>(float)Math.Round(height*.8f);
+        private static float Shield(float height)=>(float)Math.Round(height*.72f);
+        private static float PowerWidth(float height)=>(float)Math.Round((height+Secondary(height)+Shield(height)+2*RowGap)*92f/78f);
+        internal static float MinimumHalfWidth(float primaryHeight)=>PowerWidth(primaryHeight)/2+Gap+Shield(primaryHeight)+IconGap+MinTrack;
+        internal bool Fits=>hasRoom&&UnitsPerPoint>0;
         internal float Width=>LeftSide+RightSide+Power+2*Gap;
         internal float PowerX=>LeftSide+Gap;
         internal float RightX=>PowerX+Power+Gap;
         internal float CenterX=>PowerX+Power/2;
+        // A minimum legible track is used only below the ordinary base HP width.
         internal float BarWidth(float maximum)=>Math.Max(MinTrack,Math.Max(0,maximum)*UnitsPerPoint);
         internal float BarX(float width,bool left)=>left?LeftSide-width:RightX;
-        internal static bool NumberFits(float barWidth,float measuredNumber)=>barWidth>=measuredNumber+8;
+        internal static float NumberFont(float height)=>Math.Max(12,Math.Min(18,height-8));
+        internal static bool NumberFits(float barWidth,float measuredNumber)=>barWidth>=measuredNumber+2*NumberInset;
         internal static bool LabelFits(float barWidth,float numberWidth,float labelWidth)
-            =>barWidth>=numberWidth+labelWidth+18;
+            =>barWidth>=numberWidth+labelWidth+2*NumberInset+8;
         internal static float FillStart(float fraction,bool left)=>left?1-fraction:0;
         internal static float FillEnd(float fraction,bool left)=>left?1:fraction;
         internal static float FoodHeight(int count,float size)=>count>0?count*size+(count-1)*FoodGap:0;

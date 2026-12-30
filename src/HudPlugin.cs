@@ -12,7 +12,7 @@ namespace ValheimHUD
     public sealed class HudPlugin : BaseUnityPlugin
     {
         public const string Guid = "asboldyrev.valheim.hud";
-        public const string Version = "0.2.1";
+        public const string Version = "0.2.2";
         private ModRegistration registration;
         private PlayerHudModule playerHud;
         private ConfigEntry<bool> show;

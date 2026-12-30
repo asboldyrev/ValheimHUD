@@ -59,7 +59,7 @@ static class Program
             Check(card.ArtTop+card.ArtBottom<card.Height,"portrait fits plate "+size);
         }
         var hp = new MeterValue(75,100);
-        Check(hp.Available && hp.Fraction==.75f && hp.Text=="75 / 100","health readout");
+        Check(hp.Available && hp.Fraction==.75f && hp.Text=="75","health readout");
         Check(new MeterValue(120,100).Current==100,"resource clamp high");
         Check(new MeterValue(-5,100).Current==0,"resource clamp low");
         Check(!new MeterValue(float.NaN,100).Known,"nonfinite resource");
@@ -69,13 +69,14 @@ static class Program
         Check(!default(MeterValue).Visible(true),"unknown resource not fabricated");
         Check(!default(BarrierValue).Present,"no shield");
         var barrier = new BarrierValue(true,120,30);
-        Check(barrier.Known && barrier.Capacity.Text=="90 / 120" && barrier.Capacity.Fraction==.75f,"barrier remaining");
+        Check(barrier.Known && barrier.Capacity.Text=="90" && barrier.Capacity.Fraction==.75f,"barrier remaining");
         Check(new BarrierValue(true,100,150).Capacity.Current==0,"exhausted barrier");
         Check(new BarrierValue(true,0,0).Present && !new BarrierValue(true,0,0).Known,"unknown barrier");
         var layout = new PlayerHudLayout(300,960,960,200,200);
         Check(layout.Fits && layout.BarWidth(200)==300 && layout.BarWidth(100)==150,"shared capacity scale");
         Check(layout.BarWidth(25)==37.5f && layout.BarWidth(50)==75,"base player capacity width");
-        Check(layout.BarWidth(0)==PlayerHudLayout.MinTrack,"zero track visible");
+        Check(layout.BarWidth(0)==PlayerHudLayout.MinTrack && layout.BarWidth(1)==PlayerHudLayout.MinTrack,"minimum legible track");
+        Check(new MeterValue(21,25).Text=="21" && new MeterValue(0,65).Text=="0","current only, no slash");
         Check(layout.BarX(50,true)+50==layout.LeftSide && layout.BarX(100,true)+100==layout.LeftSide,"left tracks share inner edge");
         Check(layout.BarX(50,false)==layout.RightX && layout.BarX(100,false)==layout.RightX,"right tracks share inner edge");
         Check(PlayerHudLayout.FillStart(.25f,true)==.75f && PlayerHudLayout.FillEnd(.25f,true)==1,"mirrored fill");
@@ -84,12 +85,24 @@ static class Program
         var largeShield = new PlayerHudLayout(300,960,960,380,220);
         Check(largeShield.BarWidth(380)==570 && largeShield.BarWidth(200)==300,"shield uses common scale");
         var narrow = new PlayerHudLayout(300,350,350,380,220);
-        Check(narrow.Fits && narrow.BarWidth(380)+PlayerHudLayout.OuterReserve+PlayerHudLayout.Gap+PlayerHudLayout.Power/2<=350.01f,"narrow screen fit left");
+        Check(narrow.Fits && narrow.BarWidth(380)+narrow.OuterReserve+PlayerHudLayout.Gap+narrow.Power/2<=350.01f,"narrow screen fit left");
         Check(Math.Abs(narrow.BarWidth(200)/narrow.BarWidth(100)-2)<.0001f,"narrow screen proportional");
         Check(!new PlayerHudLayout(300,100,100,200,200).Fits,"too narrow");
-        Check(PlayerHudLayout.NumberFits(40,25) && !PlayerHudLayout.NumberFits(20,25),"number moves out rather than clips");
+        Check(PlayerHudLayout.NumberFits(36,20) && !PlayerHudLayout.NumberFits(36,25),"number fit accounts for both insets");
+        Check(PlayerHudLayout.NumberInset==8,"consistent numeric inset");
+        Check(PlayerHudLayout.MinTrack>=2*PlayerHudLayout.NumberInset+20,"minimum numeral space");
         Check(!PlayerHudLayout.LabelFits(40,25,48) && PlayerHudLayout.LabelFits(120,25,48),"measured title visibility");
-        Check(PlayerHudLayout.Power>PlayerHudLayout.Height && PlayerHudLayout.Height==PlayerHudLayout.ShieldY+PlayerHudLayout.ShieldHeight,"guardian spans three rows");
+        Check(layout.PrimaryHeight==36 && layout.SecondaryHeight==29 && layout.ShieldHeight==26,"larger default heights");
+        foreach(float height in new[]{24f,36f,48f})
+        {
+            var resized=new PlayerHudLayout(300,960,960,380,220,height);
+            Check(resized.PrimaryHeight==height,"configurable primary height "+height);
+            Check(resized.PrimaryY==resized.SecondaryHeight+PlayerHudLayout.RowGap,"primary row gap "+height);
+            Check(resized.ShieldY==resized.PrimaryY+height+PlayerHudLayout.RowGap,"shield row gap "+height);
+            Check(resized.Height==resized.ShieldY+resized.ShieldHeight && resized.Power>resized.Height,"guardian spans three rows "+height);
+            Check(resized.IconSize<=resized.ShieldHeight && resized.IconSize<=resized.SecondaryHeight,"icons fit rows "+height);
+            Check(resized.CenterX+resized.RightSide+resized.Power/2+PlayerHudLayout.Gap==resized.Width,"center geometry "+height);
+        }
         Check(PlayerHudLayout.DefaultFoodSize==64 && PlayerHudLayout.FoodHeight(3,64)==200,"vertical food default and height");
         Check(PlayerHudLayout.FoodSize(3,140,64)==44,"vertical food fit");
         Check(PlayerHudLayout.Avoid(10,110,10,50,5,120,0,30,6)==36,"lift overlapping bottom slots");

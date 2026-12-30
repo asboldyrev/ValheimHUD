@@ -12,7 +12,7 @@ namespace ValheimHUD
         private readonly PlayerHudView view=new PlayerHudView();
         private readonly ConfigEntry<bool> enabled,unused,barrier,avoidQuick;
         private readonly ConfigEntry<MeterLabelMode> labelMode;
-        private readonly ConfigEntry<int> width,x,y,foodSize,foodX,foodY;
+        private readonly ConfigEntry<int> width,height,x,y,foodSize,foodX,foodY;
         private readonly Action<string> warn,info;
         private Player lastPlayer;
         private Hud lastHud;
@@ -29,10 +29,11 @@ namespace ValheimHUD
             barrier=config.Bind("Player HUD","Show magic barrier",true);
             avoidQuick=config.Bind("Player HUD","Avoid inventory quick slots",true);
             width=Range(config,"Player HUD","Bar width",300,160,440);
+            height=Range(config,"Player HUD","Bar height",(int)PlayerHudLayout.DefaultPrimaryHeight,(int)PlayerHudLayout.MinPrimaryHeight,(int)PlayerHudLayout.MaxPrimaryHeight);
             x=Range(config,"Player HUD","Horizontal offset",0,-400,400);
             y=Range(config,"Player HUD","Bottom offset",16,4,300);
             foodSize=Range(config,"Food HUD","Icon size",(int)PlayerHudLayout.DefaultFoodSize,32,96);
-            labelMode=config.Bind("Player HUD","Resource labels",MeterLabelMode.Text);
+            labelMode=config.Bind("Player HUD","Resource labels",MeterLabelMode.Icons);
             foodX=Range(config,"Food HUD","Left offset",20,4,500);
             foodY=Range(config,"Food HUD","Bottom offset",16,4,300);
             var section=registration.AddSection(()=>L("Player HUD","Интерфейс персонажа","Spieler-HUD"));
@@ -43,6 +44,7 @@ namespace ValheimHUD
             section.AddChoice(labelMode,()=>L("Resource labels","Обозначения ресурсов","Ressourcenbeschriftung"),
                 new[]{MeterLabelMode.Text,MeterLabelMode.Icons},v=>v==MeterLabelMode.Icons?L("Icons","Иконки","Symbole"):L("Text","Текст","Text"));
             section.AddSlider(width,()=>L("Width per 200 points","Ширина на 200 ед.","Breite pro 200 Punkte"),160,440);
+            section.AddSlider(height,()=>L("Primary bar height","Высота основных полосок","Höhe der Hauptbalken"),(int)PlayerHudLayout.MinPrimaryHeight,(int)PlayerHudLayout.MaxPrimaryHeight);
             section.AddSlider(x,()=>L("Horizontal offset","Смещение по горизонтали","Horizontaler Versatz"),-400,400);
             section.AddSlider(y,()=>L("Bottom offset","Отступ снизу","Abstand unten"),4,300);
             var food=registration.AddSection(()=>L("Food column","Панель еды","Nahrungsleiste"));
@@ -101,7 +103,7 @@ namespace ValheimHUD
                     }
                     Rect? obstacle=null;
                     if(avoidQuick.Value&&native.TryQuickSlotBounds(hud,out var bounds))obstacle=bounds;
-                    if(!view.Render(data,width.Value,x.Value,y.Value,foodSize.Value,foodX.Value,foodY.Value,
+                    if(!view.Render(data,width.Value,height.Value,x.Value,y.Value,foodSize.Value,foodX.Value,foodY.Value,
                         unused.Value,barrier.Value&&!conflictingShield,labelMode.Value,obstacle))
                     {Fallback("not enough screen space");return;}
                     if(!active)info("Player HUD replacement active.");

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2 — experimental
+- Current values only, always inside their resource tracks with consistent inner padding. Minimal legible track width; no floating or external numeric cards.
+- Icon labels default for fresh settings; the text option remains. Adjustable primary bar height (36, range 24–48), proportionally scaled secondary/shield rows, icons, and guardian power.
+- Read guardian power sprite and cooldown directly from gameplay data. Generate an alpha-preserving grayscale version at runtime, avoiding vanilla shader alpha semantics; visible fallback on failed readback.
+- Hide the dedicated native guardian visual subtree, including unbound backplates, while retaining native objects and gameplay logic.
+- Added layout and numeric tests. In-game verification pending.
+
 ## 0.2.1 — experimental
 - Vertical food column; default icon size 64. Native food icon and timer appearance (including blinking) synchronized.
 - Mirrored left bars that fill from the center. Track width scales with maximum capacity on one common scale. Tiny tracks keep the numeric current/max readout outside; text labels hide if they do not fit.

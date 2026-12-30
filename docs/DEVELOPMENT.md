@@ -24,3 +24,7 @@ PlayerHudModule independently owns settings and lifecycle; PlayerHudData reads a
 ## 0.2.1
 
 ResourceIcons embeds anti-aliased Lucide alpha masks at 48x48 (source assets and license in assets/lucide; notices included with packages). PlayerHudLayout defines common capacity scale and mirrored fill, with numeric and icon bounds reserved. Actual text widths measured through TMP. NativePlayerHud explicitly masks direct guardian Graphics in addition to original reversible CanvasGroups; only visual presentation is changed. PlayerHudView copies the native food colors/materials and guardian icon color/material each frame without changing gameplay. Temporary loading/hidden states preserve masks and refresh immediately on return.
+
+## 0.2.2
+
+PlayerHudData obtains the selected guardian StatusEffect and remaining cooldown using GetGuardianPowerHUD. GuardianPowerArt uses the original game Sprite at runtime and caches one alpha-preserving grayscale sprite per selected power, reconstructing even trimmed/packed sprites via vertices/UVs. On GPU readback failure the original remains visible with opaque tint. NativePlayerHud masks the actual guardian group graphics (including backplates/touch visual), protecting separately referenced foreign HUD subtrees. PlayerHudView places all resource numbers inside each track, near the central tile, with padding; a minimum legible width protects very small capacities. Primary height is configurable; all rows and center tile track its scale. No game mechanics changed.

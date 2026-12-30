@@ -14,6 +14,7 @@ namespace ValheimHUD
     {
         private enum Part { None,Health,Stamina,Eitr,Adrenaline,Food,Power }
         private static readonly FieldInfo Root=AccessTools.Field(typeof(Hud),"m_rootObject");
+        private static readonly FieldInfo PowerRoot=AccessTools.Field(typeof(Hud),"m_gpRoot");
         private static readonly FieldInfo Loading=AccessTools.Field(typeof(Hud),"m_loadingScreen");
         private static readonly FieldInfo[] Fields=typeof(Hud).GetFields(BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic);
         private readonly Dictionary<RectTransform,Mask> masks=new Dictionary<RectTransform,Mask>();
@@ -23,6 +24,7 @@ namespace ValheimHUD
         private readonly Dictionary<Graphic,bool> powerMasks=new Dictionary<Graphic,bool>();
         private readonly List<RectTransform> targets=new List<RectTransform>();
         private readonly List<RectTransform> protectedTargets=new List<RectTransform>();
+        private readonly List<RectTransform> powerProtected=new List<RectTransform>();
         private readonly List<Widget> widgets=new List<Widget>();
         private readonly Vector3[] corners=new Vector3[4];
         private Hud current;
@@ -90,14 +92,14 @@ namespace ValheimHUD
                 Reset();current=hud;
             }
             if(resolved)return true;
-            Failure=null;targets.Clear();widgets.Clear();protectedTargets.Clear();powerGraphics.Clear();
+            Failure=null;targets.Clear();widgets.Clear();protectedTargets.Clear();powerProtected.Clear();powerGraphics.Clear();
             var nativeRoot=GameObjectOf(Root?.GetValue(hud));
             if(nativeRoot==null){Failure="native HUD root unavailable";return false;}
             foreach(var field in Fields)
             {
                 var part=Classify(field.Name);
                 object fieldValue=field.GetValue(hud);
-                if(part==Part.Power)
+                if(field.Name.StartsWith("m_gp",StringComparison.Ordinal))
                 {
                     var graphic=fieldValue as Graphic;
                     if(graphic==null)graphic=GameObjectOf(fieldValue)?.GetComponent<Graphic>();
@@ -108,6 +110,29 @@ namespace ValheimHUD
                     if(rect==null||!rect.IsChildOf(nativeRoot.transform)||rect==nativeRoot.transform)continue;
                     if(part==Part.None)protectedTargets.Add(rect);
                     else widgets.Add(new Widget{Rect=rect,Part=part});
+                    if(!field.Name.StartsWith("m_gp",StringComparison.Ordinal))powerProtected.Add(rect);
+                }
+            }
+            // The guardian group has artwork/backplates not all exposed as
+            // Hud fields. Mask its own entire visual subtree, including the
+            // touch-button artwork, without moving or deactivating the group.
+            // Leave all unrelated referenced HUD subtrees and other mods alone.
+            var guardianRoot=GameObjectOf(PowerRoot?.GetValue(hud));
+            if(guardianRoot!=null)
+            {
+                foreach(var graphic in guardianRoot.GetComponentsInChildren<Graphic>(true))
+                {
+                    if(graphic==null||powerGraphics.Contains(graphic))continue;
+                    bool protectedGraphic=false;
+                    foreach(var p in powerProtected)
+                    {
+                        if(p!=null&&p.IsChildOf(guardianRoot.transform)&&graphic.transform.IsChildOf(p))
+                        {protectedGraphic=true;break;}
+                    }
+                    for(Transform t=graphic.transform;t!=null&&t!=guardianRoot.transform;t=t.parent)
+                        if(t.name.StartsWith("ValheimInventory.",StringComparison.Ordinal)||
+                            t.name.StartsWith("ValheimHUD",StringComparison.Ordinal)){protectedGraphic=true;break;}
+                    if(!protectedGraphic)powerGraphics.Add(graphic);
                 }
             }
             foreach(var w in widgets)
@@ -163,8 +188,8 @@ namespace ValheimHUD
                 // Do not disable GameObjects or stop native animations.
                 entry.Group.alpha=0;entry.Group.blocksRaycasts=false;entry.Group.interactable=false;
             }
-            // Explicit field-bound Graphics only: leave touch buttons, native
-            // power timers, transforms and gameplay processing alive.
+            // Hide the actual power graphics and their backplates while the
+            // native group, timers, transforms and gameplay processing stay live.
             foreach(var graphic in powerGraphics)
             {
                 if(graphic==null){Reset();return false;}

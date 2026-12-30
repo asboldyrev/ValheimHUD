@@ -18,10 +18,11 @@ namespace ValheimHUD
         private Image powerIcon;
         private TextMeshProUGUI powerTime;
         private readonly ResourceIcons icons=new ResourceIcons();
+        private readonly GuardianPowerArt guardianArt=new GuardianPowerArt();
         private readonly List<FoodTile> foods=new List<FoodTile>();
         private sealed class Meter
         {
-            internal RectTransform Root,Fill,LabelBounds,NumberBounds,NumberPlate,IconPlate;
+            internal RectTransform Root,Fill,LabelBounds,NumberBounds,IconPlate;
             internal TextMeshProUGUI Label,Number;
         }
         private sealed class FoodTile
@@ -49,7 +50,7 @@ namespace ValheimHUD
             Ui.Stretch(icon,3,20,3,3);
             powerIcon=icon.gameObject.AddComponent<Image>();powerIcon.preserveAspect=true;powerIcon.raycastTarget=false;
             powerTime=u.Text(power,"",TextRole.Caption,Tone.Ink,TextAlignmentOptions.Center,false);
-            Ui.Place(powerTime.rectTransform,new Vector2(.5f,0),new Vector2(.5f,0),0,1,PlayerHudLayout.Power-4,19);
+            
             StyleText(powerTime,14,10);
         }
         private Meter CreateMeter(string name,ResourceIcon kind,Color32 color)
@@ -60,15 +61,14 @@ namespace ValheimHUD
             Ui.Stretch(track,2,2,2,2);
             var fill=Solid(track,"Fill",color);
             var title=u.Text(panel,"",TextRole.Caption,Tone.Ink,TextAlignmentOptions.MidlineLeft,false);
-            var plate=u.Panel(vitals,name+" external readout",Surface.Card,1,false);
-            var value=u.Text(vitals,"",TextRole.Data,Tone.Ink,TextAlignmentOptions.MidlineRight,false);
+            var value=u.Text(panel,"",TextRole.Data,Tone.Ink,TextAlignmentOptions.MidlineRight,true);
             var iconPlate=u.Panel(vitals,name+" icon",Surface.Card,1,false);
             var node=Ui.Node(iconPlate,"Lucide resource icon");Ui.Stretch(node,2,2,2,2);
             var glyph=node.gameObject.AddComponent<Image>();glyph.sprite=icons.Get(kind);glyph.preserveAspect=true;
             glyph.color=new Color32(250,243,224,255);glyph.raycastTarget=false;
             StyleText(title,14,10);StyleText(value,15,10);
             return new Meter{Root=panel,Fill=fill,Label=title,Number=value,LabelBounds=title.rectTransform,
-                NumberBounds=value.rectTransform,NumberPlate=plate,IconPlate=iconPlate};
+                NumberBounds=value.rectTransform,IconPlate=iconPlate};
         }
         private static void StyleText(TextMeshProUGUI label,float size,float min)
         {
@@ -91,56 +91,45 @@ namespace ValheimHUD
         private static void Place(RectTransform node,float x,float y,float width,float height)
             =>Ui.Place(node,Vector2.zero,Vector2.zero,x,y,width,height);
 
-        // Text uses the actual measured glyph widths, not a guessed percentage.
-        // On very small capacities, preserve the proportional track and move
-        // the complete current/max readout outside, rather than enlarging it.
+        // Keep the number against the inner edge of every bar. No external
+        // readout plates, so short capacities stay visually aligned.
         private static float DrawMeter(Meter meter,string label,MeterValue value,bool visible,PlayerHudLayout layout,
             bool left,float y,float height,MeterLabelMode mode,string overrideText=null)
         {
             meter.Root.gameObject.SetActive(visible);
-            meter.Number.gameObject.SetActive(visible);
-            if(!visible){meter.NumberPlate.gameObject.SetActive(false);meter.IconPlate.gameObject.SetActive(false);return 0;}
+            meter.IconPlate.gameObject.SetActive(visible&&mode==MeterLabelMode.Icons);
+            if(!visible)return 0;
             float width=layout.BarWidth(value.Maximum),x=layout.BarX(width,left);
             string number=overrideText??value.Text;
             Ui.Set(meter.Label,label);Ui.Set(meter.Number,number);
-            // Measure at a fixed preferred readable size and allow TMP to
-            // shrink modestly only for unusually large modded values.
-            meter.Label.enableAutoSizing=false;meter.Label.fontSize=height<25?12:14;
-            meter.Number.enableAutoSizing=false;meter.Number.fontSize=height<25?12:15;
+            float font=PlayerHudLayout.NumberFont(height);
+            meter.Label.enableAutoSizing=false;meter.Label.fontSize=Mathf.Min(16,font);
+            meter.Number.enableAutoSizing=false;meter.Number.fontSize=font;
             float measuredNumber=Mathf.Ceil(meter.Number.GetPreferredValues(number).x);
             float measuredLabel=Mathf.Ceil(meter.Label.GetPreferredValues(label).x);
-            float numberWidth=Mathf.Min(94,measuredNumber+8);
-            bool inside=PlayerHudLayout.NumberFits(width,measuredNumber);
-            bool showLabel=mode==MeterLabelMode.Text&&inside&&PlayerHudLayout.LabelFits(width,measuredNumber,measuredLabel);
+            bool showLabel=mode==MeterLabelMode.Text&&PlayerHudLayout.LabelFits(width,measuredNumber,measuredLabel);
             meter.Label.gameObject.SetActive(showLabel);
-            meter.NumberPlate.gameObject.SetActive(!inside);
-            meter.IconPlate.gameObject.SetActive(mode==MeterLabelMode.Icons);
             Place(meter.Root,x,y,width,height);Fill(meter.Fill,value.Fraction,left);
             meter.Label.alignment=left?TextAlignmentOptions.MidlineLeft:TextAlignmentOptions.MidlineRight;
-            meter.Number.alignment=inside?(left?TextAlignmentOptions.MidlineRight:TextAlignmentOptions.MidlineLeft):TextAlignmentOptions.Center;
+            meter.Number.alignment=left?TextAlignmentOptions.MidlineRight:TextAlignmentOptions.MidlineLeft;
+            float pad=PlayerHudLayout.NumberInset;
+            float innerWidth=width-2*pad;
+            float n=showLabel?Mathf.Min(innerWidth,measuredNumber+3):innerWidth;
+            Place(meter.NumberBounds,left?width-pad-n:pad,0,n,height);
+            if(!PlayerHudLayout.NumberFits(width,measuredNumber))
+            {
+                meter.Number.fontSizeMin=9;meter.Number.fontSizeMax=font;meter.Number.enableAutoSizing=true;
+            }
+            if(showLabel)
+            {
+                float remaining=innerWidth-n-5;
+                Place(meter.LabelBounds,left?pad:pad+n+5,0,remaining,height);
+            }
             float extent=width;
-            if(inside)
-            {
-                float n=Mathf.Min(width-4,measuredNumber+8);
-                Place(meter.NumberBounds,left?x+width-n-2:x+2,y,n,height);
-                if(showLabel)Place(meter.LabelBounds,left?4:n+6,0,width-n-10,height);
-            }
-            else
-            {
-                float nx=left?x-4-numberWidth:x+width+4;
-                Place(meter.NumberPlate,nx,y,numberWidth,height);
-                Place(meter.NumberBounds,nx+2,y,numberWidth-4,height);
-                if(measuredNumber>numberWidth-4)
-                {
-                    meter.Number.fontSizeMax=height<25?12:15;meter.Number.fontSizeMin=8;
-                    meter.Number.enableAutoSizing=true;
-                }
-                extent+=4+numberWidth;
-            }
             if(mode==MeterLabelMode.Icons)
             {
-                float size=Mathf.Min(PlayerHudLayout.IconSize,height);
-                float xp=left?x-(extent-width)-PlayerHudLayout.IconGap-size:x+extent+PlayerHudLayout.IconGap;
+                float size=layout.IconSize;
+                float xp=left?x-PlayerHudLayout.IconGap-size:x+extent+PlayerHudLayout.IconGap;
                 Place(meter.IconPlate,xp,y+(height-size)*.5f,size,size);
                 extent+=PlayerHudLayout.IconGap+size;
             }
@@ -188,16 +177,10 @@ namespace ValheimHUD
                 }
             }
         }
-        // Keep the visual states of the original icons while masking their
-        // actual presentation. Native pulse and desaturation are not guessed.
+        // Synchronize food appearance with the native icons while keeping
+        // guardian art independent of the hidden UI's color and material.
         internal void SyncNativeArt(PlayerHudData data,Hud hud)
         {
-            var nativePower=PlayerHudData.NativePowerIcon(hud);
-            if(nativePower!=null&&powerIcon!=null)
-            {
-                powerIcon.color=nativePower.color;
-                powerIcon.material=nativePower.material;
-            }
             var nativeFood=PlayerHudData.NativeFoodIcons(hud);
             var nativeTimers=PlayerHudData.NativeFoodTimers(hud);
             for(int i=0;i<foods.Count&&i<data.Food.Count;i++)
@@ -219,20 +202,20 @@ namespace ValheimHUD
                 tile.Time.color=timer!=null?timer.color*timer.canvasRenderer.GetColor():new Color(250f/255,243f/255,224f/255,1);
             }
         }
-        internal bool Render(PlayerHudData data,int desiredWidth,int offsetX,int offsetY,
+        internal bool Render(PlayerHudData data,int desiredWidth,int desiredHeight,int offsetX,int offsetY,
             int desiredFoodSize,int foodX,int foodY,bool showUnused,bool showShield,MeterLabelMode mode,Rect? quickSlots)
         {
             Ensure();
             float factor=canvas.Scale(ModCore.InterfaceScale);
             float sw=Screen.width/factor,sh=Screen.height/factor;
-            float minCenter=PlayerHudLayout.Power/2+PlayerHudLayout.Gap+PlayerHudLayout.OuterReserve+20;
+            float minCenter=PlayerHudLayout.MinimumHalfWidth(desiredHeight);
             if(sw<2*minCenter+8){Hide();return false;}
             float center=Mathf.Clamp(sw*.5f+offsetX,minCenter+4,sw-minCenter-4);
             bool hasShield=showShield&&data.Shield.Present;
             bool hasEitr=data.Eitr.Visible(showUnused),hasAdrenaline=data.Adrenaline.Visible(showUnused);
             float leftMax=Mathf.Max(data.Health.Maximum,Mathf.Max(hasEitr?data.Eitr.Maximum:0,hasShield?data.Shield.Capacity.Maximum:0));
             float rightMax=Mathf.Max(data.Stamina.Maximum,hasAdrenaline?data.Adrenaline.Maximum:0);
-            var layout=new PlayerHudLayout(desiredWidth,center-4,sw-center-4,leftMax,rightMax);
+            var layout=new PlayerHudLayout(desiredWidth,center-4,sw-center-4,leftMax,rightMax,desiredHeight);
             if(!layout.Fits){Hide();return false;}
             float left=center-layout.CenterX,bottom=Mathf.Max(4,offsetY);
             int count=Math.Max(3,data.Food.Count);
@@ -241,11 +224,11 @@ namespace ValheimHUD
             float foodHeight=PlayerHudLayout.FoodHeight(count,size);
             float mealLeft=Mathf.Clamp(foodX,4,sw-size-4),mealBottom=Mathf.Max(4,foodY);
             float leftExtent=0,rightExtent=0;
-            leftExtent=Mathf.Max(leftExtent,DrawMeter(health,L("Health","Здоровье","Gesundheit"),data.Health,true,layout,true,PlayerHudLayout.PrimaryY,PlayerHudLayout.PrimaryHeight,mode));
-            leftExtent=Mathf.Max(leftExtent,DrawMeter(eitr,L("Eitr","Эйтр","Eitr"),data.Eitr,hasEitr,layout,true,0,PlayerHudLayout.SecondaryHeight,mode));
-            rightExtent=Mathf.Max(rightExtent,DrawMeter(stamina,L("Stamina","Выносливость","Ausdauer"),data.Stamina,true,layout,false,PlayerHudLayout.PrimaryY,PlayerHudLayout.PrimaryHeight,mode));
-            rightExtent=Mathf.Max(rightExtent,DrawMeter(adrenaline,L("Adrenaline","Адреналин","Adrenalin"),data.Adrenaline,hasAdrenaline,layout,false,0,PlayerHudLayout.SecondaryHeight,mode));
-            leftExtent=Mathf.Max(leftExtent,DrawMeter(shield,L("Barrier","Барьер","Barriere"),data.Shield.Capacity,hasShield,layout,true,PlayerHudLayout.ShieldY,PlayerHudLayout.ShieldHeight,mode,data.Shield.Known?null:"?"));
+            leftExtent=Mathf.Max(leftExtent,DrawMeter(health,L("Health","Здоровье","Gesundheit"),data.Health,true,layout,true,layout.PrimaryY,layout.PrimaryHeight,mode));
+            leftExtent=Mathf.Max(leftExtent,DrawMeter(eitr,L("Eitr","Эйтр","Eitr"),data.Eitr,hasEitr,layout,true,0,layout.SecondaryHeight,mode));
+            rightExtent=Mathf.Max(rightExtent,DrawMeter(stamina,L("Stamina","Выносливость","Ausdauer"),data.Stamina,true,layout,false,layout.PrimaryY,layout.PrimaryHeight,mode));
+            rightExtent=Mathf.Max(rightExtent,DrawMeter(adrenaline,L("Adrenaline","Адреналин","Adrenalin"),data.Adrenaline,hasAdrenaline,layout,false,0,layout.SecondaryHeight,mode));
+            leftExtent=Mathf.Max(leftExtent,DrawMeter(shield,L("Barrier","Барьер","Barriere"),data.Shield.Capacity,hasShield,layout,true,layout.ShieldY,layout.ShieldHeight,mode,data.Shield.Known?null:"?"));
             // Use actual occupied bounds (not the extra space reserved for
             // narrow numeric labels) when avoiding existing quick slots.
             float actualLeft=left+layout.LeftSide-leftExtent,actualRight=left+layout.RightX+rightExtent;
@@ -253,25 +236,31 @@ namespace ValheimHUD
             {
                 var q=quickSlots.Value;
                 float ql=q.xMin/factor,qr=q.xMax/factor,qb=q.yMin/factor,qt=q.yMax/factor;
-                bottom=PlayerHudLayout.Avoid(actualLeft,actualRight,bottom,bottom+PlayerHudLayout.Height,ql,qr,qb,qt,6);
+                bottom=PlayerHudLayout.Avoid(actualLeft,actualRight,bottom,bottom+layout.Height,ql,qr,qb,qt,6);
                 mealBottom=PlayerHudLayout.Avoid(mealLeft,mealLeft+size,mealBottom,mealBottom+foodHeight,ql,qr,qb,qt,6);
             }
             mealBottom=PlayerHudLayout.Avoid(mealLeft,mealLeft+size,mealBottom,mealBottom+foodHeight,
-                actualLeft,actualRight,bottom,bottom+PlayerHudLayout.Height,6);
-            if(bottom+PlayerHudLayout.Height>sh-4||mealBottom+foodHeight>sh-4){Hide();return false;}
-            Place(vitals,left,bottom,layout.Width,PlayerHudLayout.Height);
+                actualLeft,actualRight,bottom,bottom+layout.Height,6);
+            if(bottom+layout.Height>sh-4||mealBottom+foodHeight>sh-4){Hide();return false;}
+            Place(vitals,left,bottom,layout.Width,layout.Height);
             Place(foodRoot,mealLeft,mealBottom,size,foodHeight);
             // Constant size keeps the center and bars stationary when a
             // shield is applied or expires; its top matches the third bar.
-            Place(power,layout.PowerX,0,PlayerHudLayout.Power,PlayerHudLayout.Height);
-            powerIcon.sprite=data.PowerIcon;powerIcon.enabled=data.PowerAvailable;
-            Ui.Set(powerTime,data.PowerAvailable?data.PowerCooldown:"—");
+            Place(power,layout.PowerX,0,layout.Power,layout.Height);
+            float footer=Mathf.Clamp(layout.PrimaryHeight*.56f,16,26);
+            Ui.Stretch(powerIcon.rectTransform,4,footer+3,4,4);
+            Place(powerTime.rectTransform,4,1,layout.Power-8,footer);
+            powerTime.fontSizeMax=Mathf.Clamp(footer-2,12,18);powerTime.fontSizeMin=10;
+            powerIcon.sprite=guardianArt.Get(data.PowerIcon,data.PowerCoolingDown,out var tint);
+            powerIcon.material=null;powerIcon.color=tint;powerIcon.enabled=data.PowerAvailable;
+            Ui.Set(powerTime,data.PowerAvailable?(data.PowerCoolingDown?PlayerHudLayout.Timer(data.PowerCooldown):
+                L("Ready","Готово","Bereit")):"—");
             DrawFood(data,count,size);
             canvas.Visible(true);return true;
         }
         public void Dispose()
         {
-            canvas?.Dispose();canvas=null;vitals=null;foodRoot=null;power=null;foods.Clear();icons.Dispose();
+            canvas?.Dispose();canvas=null;vitals=null;foodRoot=null;power=null;foods.Clear();icons.Dispose();guardianArt.Dispose();
         }
     }
 }

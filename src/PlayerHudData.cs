@@ -14,7 +14,8 @@ namespace ValheimHUD
         internal MeterValue Health,Stamina,Eitr,Adrenaline;
         internal BarrierValue Shield;
         internal Sprite PowerIcon;
-        internal string PowerCooldown;
+        internal float PowerCooldown;
+        internal bool PowerCoolingDown=>PowerCooldown>0;
         internal bool PowerAvailable;
         internal readonly List<Meal> Food=new List<Meal>(3);
         internal struct Meal
@@ -28,8 +29,11 @@ namespace ValheimHUD
         // the ordinary getters, so no food or resource mechanics are changed.
         private static readonly MethodInfo AdrenalineValue=AccessTools.Method(typeof(Player),"GetAdrenaline",Type.EmptyTypes);
         private static readonly MethodInfo AdrenalineMax=AccessTools.Method(typeof(Player),"GetMaxAdrenaline",Type.EmptyTypes);
-        private static readonly FieldInfo PowerIconField=AccessTools.Field(typeof(Hud),"m_gpIcon");
-        private static readonly FieldInfo PowerCooldownField=AccessTools.Field(typeof(Hud),"m_gpCooldown");
+        // Read the selected guardian power independently of its hidden HUD image.
+        // The by-ref signature works with both publicized ref and out declarations.
+        private static readonly MethodInfo GuardianPower=AccessTools.Method(typeof(Player),"GetGuardianPowerHUD",
+            new[]{typeof(StatusEffect).MakeByRefType(),typeof(float).MakeByRefType()});
+        private readonly object[] powerArgs=new object[2];
         private static readonly FieldInfo FoodIconField=AccessTools.Field(typeof(Hud),"m_foodIcons");
         private static readonly FieldInfo FoodTimeField=AccessTools.Field(typeof(Hud),"m_foodTime");
         internal bool Read(Player player,Hud hud)
@@ -49,15 +53,15 @@ namespace ValheimHUD
                 Food.Add(new Meal{Sprite=meal.m_item.GetIcon(),Seconds=meal.m_time,Duration=shared.m_foodBurnTime,
                     Health=shared.m_food,Stamina=shared.m_foodStamina,Eitr=shared.m_foodEitr,CanEatAgain=meal.CanEatAgain()});
             }
-            var icon=PowerIconField?.GetValue(hud) as Image;
-            var cooldown=PowerCooldownField?.GetValue(hud) as TMP_Text;
-            PowerAvailable=icon!=null&&icon.gameObject.activeInHierarchy&&icon.sprite!=null;
-            PowerIcon=PowerAvailable?icon.sprite:null;
-            PowerCooldown=PowerAvailable&&cooldown!=null?cooldown.text:"";
-            // No loss of vanilla information if an API has changed.
-            return Health.Available&&Stamina.Available&&Eitr.Known&&Adrenaline.Known&&icon!=null&&cooldown!=null;
+            if(GuardianPower==null)return false;
+            powerArgs[0]=null;powerArgs[1]=0f;
+            GuardianPower.Invoke(player,powerArgs);
+            var effect=powerArgs[0] as StatusEffect;
+            PowerIcon=effect!=null?effect.m_icon:null;
+            PowerAvailable=PowerIcon!=null;
+            PowerCooldown=powerArgs[1] is float remaining&&MeterValue.Finite(remaining)?Math.Max(0,remaining):0;
+            return Health.Available&&Stamina.Available&&Eitr.Known&&Adrenaline.Known;
         }
-        internal static Image NativePowerIcon(Hud hud)=>PowerIconField?.GetValue(hud) as Image;
         internal static IList NativeFoodIcons(Hud hud)=>FoodIconField?.GetValue(hud) as IList;
         internal static IList NativeFoodTimers(Hud hud)=>FoodTimeField?.GetValue(hud) as IList;
         private static MeterValue ReadAdrenaline(Player player)

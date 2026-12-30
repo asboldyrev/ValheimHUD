@@ -27,3 +27,9 @@
 - Compare guardian icon when ready, active, cooldown, expired, and after changing abilities. Compare native cooldown desaturation. Test alongside Inventory lower quick slots.
 - At 25 max HP, 50 max stamina and 65 max adrenaline: proportional small tracks, no title clipping, full current/max appears in or beside the track. Repeat with all food, depleted HP/stamina, 380 barrier, and different resolutions. Left fills from the center, right fills from the center.
 - Select icons/text at runtime; check outer-edge resource icons and text hiding, readable number beside tiny tracks. Food vertical and native blink at renewal/expiry.
+
+## 0.2.2 visual checks
+- 21 HP / 25 max, 50 stamina, zero adrenaline: each bar shows one current number inside, consistently padded at the center edge. Test icons and text modes; no separate numeric boxes or clipped titles.
+- Change bar height to 24, 36 and 48; rows, external icons, center tile and bottom alignment should remain coherent. Test shield, depleted resources, food/no food, and Inventory lower quickslots.
+- Select and activate multiple boss powers; color at ready, grayscale during cooldown, no disappearance and no vanilla blank square next to the quickslots. Change powers during cooldown; verify visuals are restored when the module is disabled. GPU readback occurs once per selected power with a visible tinted fallback if needed.
+- Repeat portal and loading tests, and check no unrelated HUD or quickslot graphics are masked. Native guardian touch artwork is replaced as part of the HUD; keyboard/controller activation is unchanged.
