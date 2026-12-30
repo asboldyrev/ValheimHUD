@@ -45,7 +45,7 @@ icon = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB",256,256,8,2,
 dist = root / "dist"
 dist.mkdir(exist_ok=True)
 out = dist / ("asboldyrev-ValheimHUD-" + version + ".zip")
-names = ("manifest.json","README.md","LICENSE","CHANGELOG.md")
+names = ("manifest.json","README.md","LICENSE","CHANGELOG.md","THIRD_PARTY_NOTICES.md")
 with zipfile.ZipFile(out,"w",zipfile.ZIP_DEFLATED) as z:
     for name in names:
         z.write(root/name,name)

@@ -20,3 +20,7 @@ Keep the total visual footprint at default size close to the tested 0.1.0 screen
 ## 0.2.0
 
 PlayerHudModule independently owns settings and lifecycle; PlayerHudData reads authoritative local runtime values, PlayerHudPolicy is pure layout/value logic, PlayerHudView draws a passive Core canvas; NativePlayerHud masks vanilla presentation using reversible CanvasGroups and checks for protected controls, falling back on missing bindings. BarrierReader shares passive shield reading with summon HUD. No third-party mod code or sprites included; food and power sprites are read from the game at runtime. Test native visibility and restoration in the actual game before any release.
+
+## 0.2.1
+
+ResourceIcons embeds anti-aliased Lucide alpha masks at 48x48 (source assets and license in assets/lucide; notices included with packages). PlayerHudLayout defines common capacity scale and mirrored fill, with numeric and icon bounds reserved. Actual text widths measured through TMP. NativePlayerHud explicitly masks direct guardian Graphics in addition to original reversible CanvasGroups; only visual presentation is changed. PlayerHudView copies the native food colors/materials and guardian icon color/material each frame without changing gameplay. Temporary loading/hidden states preserve masks and refresh immediately on return.

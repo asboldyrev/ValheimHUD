@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1 — experimental
+- Vertical food column; default icon size 64. Native food icon and timer appearance (including blinking) synchronized.
+- Mirrored left bars that fill from the center. Track width scales with maximum capacity on one common scale. Tiny tracks keep the numeric current/max readout outside; text labels hide if they do not fit.
+- Text or Lucide icon labels, icons outside the bar edges.
+- Larger fixed-size central Forsaken power tile spans all three rows; native tint/material copied. Explicit visual masking of native guardian widgets.
+- Preserve presentation masks during loading/portal/map/death transitions; force immediate refresh on return.
+- Added layout tests; game validation pending.
+
 ## 0.2.0 — experimental
 - New compact player resource HUD with health, stamina, eitr and adrenaline, centered Forsaken power and cooldown.
 - Horizontal food row with remaining duration; active barrier absorption meter and numeric readout.

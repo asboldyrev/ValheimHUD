@@ -21,3 +21,9 @@
 - Test all three food slots, expiration and replacement, 1080p/1440p/ultrawide, HUD scale and offsets, Inventory quick slots bottom/upper/both and construction mode. Look for overlap and clipping.
 - Toggle player HUD off/on in live ModCore settings, open/close big map, hide HUD, die/respawn, return to menu and load another world. Ensure vanilla controls reappear, no duplicate meters, status effects and summon panel unaffected. If HUD fails closed, capture BepInEx LogOutput.log and screen.
 - Run with and without ValheimInventory, ValHUD and BubbleBar; test while latter two are removed for full player HUD.
+
+## 0.2.1 visual and transition checks
+- Portal both directions several times, including death/respawn, hide HUD, and big map. No vanilla flash or duplicate guardian icon; disable new HUD while playing to verify vanilla restoration.
+- Compare guardian icon when ready, active, cooldown, expired, and after changing abilities. Compare native cooldown desaturation. Test alongside Inventory lower quick slots.
+- At 25 max HP, 50 max stamina and 65 max adrenaline: proportional small tracks, no title clipping, full current/max appears in or beside the track. Repeat with all food, depleted HP/stamina, 380 barrier, and different resolutions. Left fills from the center, right fills from the center.
+- Select icons/text at runtime; check outer-edge resource icons and text hiding, readable number beside tiny tracks. Food vertical and native blink at renewal/expiry.

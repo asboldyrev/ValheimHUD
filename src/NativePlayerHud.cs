@@ -17,6 +17,10 @@ namespace ValheimHUD
         private static readonly FieldInfo Loading=AccessTools.Field(typeof(Hud),"m_loadingScreen");
         private static readonly FieldInfo[] Fields=typeof(Hud).GetFields(BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic);
         private readonly Dictionary<RectTransform,Mask> masks=new Dictionary<RectTransform,Mask>();
+        // The guardian icon can ignore an ancestor CanvasGroup or be moved
+        // by another HUD mod. Hide its individual presentation graphics too.
+        private readonly List<Graphic> powerGraphics=new List<Graphic>();
+        private readonly Dictionary<Graphic,bool> powerMasks=new Dictionary<Graphic,bool>();
         private readonly List<RectTransform> targets=new List<RectTransform>();
         private readonly List<RectTransform> protectedTargets=new List<RectTransform>();
         private readonly List<Widget> widgets=new List<Widget>();
@@ -86,13 +90,20 @@ namespace ValheimHUD
                 Reset();current=hud;
             }
             if(resolved)return true;
-            Failure=null;targets.Clear();widgets.Clear();protectedTargets.Clear();
+            Failure=null;targets.Clear();widgets.Clear();protectedTargets.Clear();powerGraphics.Clear();
             var nativeRoot=GameObjectOf(Root?.GetValue(hud));
             if(nativeRoot==null){Failure="native HUD root unavailable";return false;}
             foreach(var field in Fields)
             {
                 var part=Classify(field.Name);
-                foreach(var rect in Rectangles(field.GetValue(hud)))
+                object fieldValue=field.GetValue(hud);
+                if(part==Part.Power)
+                {
+                    var graphic=fieldValue as Graphic;
+                    if(graphic==null)graphic=GameObjectOf(fieldValue)?.GetComponent<Graphic>();
+                    if(graphic!=null&&!powerGraphics.Contains(graphic))powerGraphics.Add(graphic);
+                }
+                foreach(var rect in Rectangles(fieldValue))
                 {
                     if(rect==null||!rect.IsChildOf(nativeRoot.transform)||rect==nativeRoot.transform)continue;
                     if(part==Part.None)protectedTargets.Add(rect);
@@ -127,6 +138,7 @@ namespace ValheimHUD
                         if(Descendant(t,w.Rect)){covered=true;break;}
                     if(covered)break;
                 }
+                if(part==Part.Power&&powerGraphics.Count>0)covered=true;
                 if(!covered){Failure="native "+part+" widget unavailable or unsafe to hide";targets.Clear();return false;}
             }
             resolved=true;
@@ -151,6 +163,15 @@ namespace ValheimHUD
                 // Do not disable GameObjects or stop native animations.
                 entry.Group.alpha=0;entry.Group.blocksRaycasts=false;entry.Group.interactable=false;
             }
+            // Explicit field-bound Graphics only: leave touch buttons, native
+            // power timers, transforms and gameplay processing alive.
+            foreach(var graphic in powerGraphics)
+            {
+                if(graphic==null){Reset();return false;}
+                if(!powerMasks.ContainsKey(graphic))powerMasks[graphic]=graphic.enabled;
+                else if(graphic.enabled)powerMasks[graphic]=true;
+                graphic.enabled=false;
+            }
             return true;
         }
         internal void Restore()
@@ -165,6 +186,9 @@ namespace ValheimHUD
                 if(entry.Created)UnityEngine.Object.Destroy(g);
             }
             masks.Clear();
+            foreach(var p in powerMasks)
+                if(p.Key!=null&&!p.Key.enabled)p.Key.enabled=p.Value;
+            powerMasks.Clear();
         }
         internal bool TryQuickSlotBounds(Hud hud,out Rect rect)
         {
@@ -192,7 +216,7 @@ namespace ValheimHUD
         }
         internal void Reset()
         {
-            Restore();targets.Clear();widgets.Clear();protectedTargets.Clear();
+            Restore();targets.Clear();widgets.Clear();protectedTargets.Clear();powerGraphics.Clear();
             resolved=false;current=null;quickSlots=null;nextQuickSearch=0;Failure=null;
         }
         public void Dispose()=>Reset();

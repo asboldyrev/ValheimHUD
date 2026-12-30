@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
@@ -21,6 +22,7 @@ namespace ValheimHUD
             internal Sprite Sprite;
             internal float Seconds,Duration;
             internal float Health,Stamina,Eitr;
+            internal bool CanEatAgain;
         }
         // Optional API is resolved once. The rest of the player values use
         // the ordinary getters, so no food or resource mechanics are changed.
@@ -28,6 +30,8 @@ namespace ValheimHUD
         private static readonly MethodInfo AdrenalineMax=AccessTools.Method(typeof(Player),"GetMaxAdrenaline",Type.EmptyTypes);
         private static readonly FieldInfo PowerIconField=AccessTools.Field(typeof(Hud),"m_gpIcon");
         private static readonly FieldInfo PowerCooldownField=AccessTools.Field(typeof(Hud),"m_gpCooldown");
+        private static readonly FieldInfo FoodIconField=AccessTools.Field(typeof(Hud),"m_foodIcons");
+        private static readonly FieldInfo FoodTimeField=AccessTools.Field(typeof(Hud),"m_foodTime");
         internal bool Read(Player player,Hud hud)
         {
             Health=new MeterValue(player.GetHealth(),player.GetMaxHealth());
@@ -43,7 +47,7 @@ namespace ValheimHUD
                 if(meal==null||meal.m_item==null||meal.m_item.m_shared==null)return false;
                 var shared=meal.m_item.m_shared;
                 Food.Add(new Meal{Sprite=meal.m_item.GetIcon(),Seconds=meal.m_time,Duration=shared.m_foodBurnTime,
-                    Health=shared.m_food,Stamina=shared.m_foodStamina,Eitr=shared.m_foodEitr});
+                    Health=shared.m_food,Stamina=shared.m_foodStamina,Eitr=shared.m_foodEitr,CanEatAgain=meal.CanEatAgain()});
             }
             var icon=PowerIconField?.GetValue(hud) as Image;
             var cooldown=PowerCooldownField?.GetValue(hud) as TMP_Text;
@@ -53,6 +57,9 @@ namespace ValheimHUD
             // No loss of vanilla information if an API has changed.
             return Health.Available&&Stamina.Available&&Eitr.Known&&Adrenaline.Known&&icon!=null&&cooldown!=null;
         }
+        internal static Image NativePowerIcon(Hud hud)=>PowerIconField?.GetValue(hud) as Image;
+        internal static IList NativeFoodIcons(Hud hud)=>FoodIconField?.GetValue(hud) as IList;
+        internal static IList NativeFoodTimers(Hud hud)=>FoodTimeField?.GetValue(hud) as IList;
         private static MeterValue ReadAdrenaline(Player player)
         {
             if(AdrenalineValue==null||AdrenalineMax==null)return default;
