@@ -104,56 +104,48 @@ static class Program
         }
         Check(new MeterValue(21,25).MaximumDigits==2 && new MeterValue(9,220).MaximumDigits==3 &&
             default(MeterValue).MaximumDigits==0,"stable capacity digit reserve");
-        var digits=new MeterTextExtent(33,25);
-        var title=new MeterTextExtent(115,25);
-        // Reproduce every possible primary slider height, including 24/26/32/36
-        // from the report, and all three proportionally scaled row heights.
+        // Every supported primary height, all row heights, short and wide
+        // tracks, and one to six numeric digits. Icons never compete for the
+        // padded number viewport.
         for(int primary=24;primary<=48;primary++)
         {
             var bars=new PlayerHudLayout(300,960,960,380,220,primary);
-            foreach(float row in new[]{bars.PrimaryHeight,bars.SecondaryHeight,bars.ShieldHeight})
+            foreach(float width in new[]{36f,37.5f,65f,97.5f,150f,240f,570f})
             {
-                var fit=new MeterTextLayout(240,row,digits,title,true);
-                Check(fit.ShowLabel,"wide title survives height "+primary+"/"+row);
-                Check(fit.NumberFont>0 && fit.NumberWidth>0,"number survives height "+primary+"/"+row);
-                Check(fit.NumberFont*digits.Height/MeterTextLayout.ReferenceFont<=row-2*MeterTextLayout.VerticalInset+.001f,
-                    "number height fit "+primary+"/"+row);
-                Check(fit.LabelFont*title.Height/MeterTextLayout.ReferenceFont<=row-2*MeterTextLayout.VerticalInset+.001f,
-                    "title height fit "+primary+"/"+row);
-                Check(fit.NumberFont*digits.Width/MeterTextLayout.ReferenceFont+MeterTextLayout.WidthGuard<=fit.NumberWidth+.001f,
-                    "number width fit "+primary+"/"+row);
-                Check(fit.LabelFont*title.Width/MeterTextLayout.ReferenceFont+MeterTextLayout.WidthGuard<=fit.LabelWidth+.001f,
-                    "title width fit "+primary+"/"+row);
-                Check(fit.NumberWidth+fit.LabelWidth+MeterTextLayout.Gap<=240-2*PlayerHudLayout.NumberInset+.001f,
-                    "no overlap "+primary+"/"+row);
-                var tiny=new MeterTextLayout(36,row,new MeterTextExtent(22,25),title,true);
-                Check(!tiny.ShowLabel && tiny.NumberWidth==20 && tiny.NumberFont>0,"tiny track prioritizes number "+primary+"/"+row);
-                Check(tiny.NumberFont*22/MeterTextLayout.ReferenceFont+MeterTextLayout.WidthGuard<=tiny.NumberWidth+.001f,
-                    "tiny track number stays inside "+primary+"/"+row);
-                var icon=new MeterTextLayout(240,row,digits,title,false);
-                Check(!icon.ShowLabel&&icon.NumberWidth==224&&icon.NumberFont==fit.NumberFont,"icons preserve readout "+primary+"/"+row);
+                Check(Math.Abs(bars.IconX(width,true)+bars.IconSize+PlayerHudLayout.IconGap-bars.BarX(width,true))<.001f,
+                    "left icon stays outside track "+primary+"/"+width);
+                Check(Math.Abs(bars.IconX(width,false)-bars.BarX(width,false)-width-PlayerHudLayout.IconGap)<.001f,
+                    "right icon stays outside track "+primary+"/"+width);
+                Check(bars.OccupiedWidth(width)==width+bars.IconSize+PlayerHudLayout.IconGap,"icon included in occupied width");
+                foreach(float row in new[]{bars.PrimaryHeight,bars.SecondaryHeight,bars.ShieldHeight})
+                foreach(int digits in new[]{1,2,3,6})
+                {
+                    var number=new MeterTextExtent(11*digits,25);
+                    var fit=new MeterNumberLayout(width,row,number);
+                    Check(fit.NumberWidth==width-2*PlayerHudLayout.NumberInset,
+                        "whole inset viewport "+primary+"/"+width+"/"+row+"/"+digits);
+                    Check(fit.NumberFont>0&&fit.NumberFont<=PlayerHudLayout.NumberFont(row),"positive bounded numeric font");
+                    Check(fit.NumberFont*number.Height/MeterNumberLayout.ReferenceFont<=row-2*MeterNumberLayout.VerticalInset+.001f,
+                        "number height fit");
+                    Check(fit.NumberFont*number.Width/MeterNumberLayout.ReferenceFont+MeterNumberLayout.WidthGuard<=fit.NumberWidth+.001f,
+                        "number width fit");
+                }
             }
         }
-        foreach(float width in new[]{36f,37.5f,65f,97.5f,150f,240f,570f})
-        foreach(float row in new[]{17f,19f,24f,29f,36f,48f})
+        foreach(int current in new[]{0,1,9,10,64,65})
         {
-            var fit=new MeterTextLayout(width,row,digits,title,true);
-            Check(fit.NumberWidth>0&&fit.NumberFont>0&&fit.NumberWidth<=width-2*PlayerHudLayout.NumberInset+.001f,
-                "width/height sweep "+width+"/"+row);
+            var adrenaline=new MeterValue(current,65);
+            Check(adrenaline.Text==current.ToString()&&adrenaline.MaximumDigits==2,"adrenaline current only with stable digit reserve");
+            var fit=new MeterNumberLayout(97.5f,29,new MeterTextExtent(22,25));
+            Check(fit.NumberWidth==81.5f&&fit.NumberFont>0,"adrenaline readout fills track");
         }
-        var adrenalineName=new MeterTextExtent(82,25);
-        var adrenalineNumber=new MeterTextExtent(22,25);
-        var tallAdrenaline=new MeterTextLayout(97.5f,29,adrenalineNumber,adrenalineName,true);
-        var shortAdrenaline=new MeterTextLayout(97.5f,17,adrenalineNumber,adrenalineName,true);
-        Check(!tallAdrenaline.ShowLabel&&tallAdrenaline.NumberWidth==81.5f,"tall narrow adrenaline hides name rather than overlaps number");
-        Check(shortAdrenaline.ShowLabel,"short adrenaline can show both when space permits");
-        Check(MeterTextLayout.GlyphsFit(-10,-5,10,5,-12,-6,12,6),"glyph bounds fit");
-        Check(!MeterTextLayout.GlyphsFit(-13,-5,10,5,-12,-6,12,6),"glyph overhang left");
-        Check(!MeterTextLayout.GlyphsFit(-10,-5,13,5,-12,-6,12,6),"glyph overhang right");
-        Check(!MeterTextLayout.GlyphsFit(-10,-7,10,5,-12,-6,12,6),"glyph descent overflow");
-        Check(!MeterTextLayout.GlyphsFit(-10,-5,10,7,-12,-6,12,6),"glyph ascent overflow");
-        Check(!MeterTextLayout.GlyphsFit(float.NaN,-5,10,5,-12,-6,12,6),"invalid glyph bounds");
-        Check(!MeterTextLayout.GlyphsFit(0,0,0,0,-12,-6,12,6),"empty glyph bounds");
+        Check(MeterNumberLayout.GlyphsFit(-10,-5,10,5,-12,-6,12,6),"glyph bounds fit");
+        Check(!MeterNumberLayout.GlyphsFit(-13,-5,10,5,-12,-6,12,6),"glyph overhang left");
+        Check(!MeterNumberLayout.GlyphsFit(-10,-5,13,5,-12,-6,12,6),"glyph overhang right");
+        Check(!MeterNumberLayout.GlyphsFit(-10,-7,10,5,-12,-6,12,6),"glyph descent overflow");
+        Check(!MeterNumberLayout.GlyphsFit(-10,-5,10,7,-12,-6,12,6),"glyph ascent overflow");
+        Check(!MeterNumberLayout.GlyphsFit(float.NaN,-5,10,5,-12,-6,12,6),"invalid glyph bounds");
+        Check(!MeterNumberLayout.GlyphsFit(0,0,0,0,-12,-6,12,6),"empty glyph bounds");
         Check(PlayerHudLayout.DefaultFoodSize==64 && PlayerHudLayout.FoodHeight(3,64)==200,"vertical food default and height");
         Check(PlayerHudLayout.FoodSize(3,140,64)==44,"vertical food fit");
         Check(PlayerHudLayout.Avoid(10,110,10,50,5,120,0,30,6)==36,"lift overlapping bottom slots");

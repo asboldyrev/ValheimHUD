@@ -40,3 +40,7 @@
 
 ## 0.2.4
 - In text mode, test the 65-capacity adrenaline track at width 300 per 200 points, every primary bar height 24–48, including the reported large-height overlap at 0. Test values 0, 9, 10, 65. At each size show the whole name only if it fits beside the number, otherwise show only the number. Check health, eitr, stamina and barrier at small/large maximum values, mirrored edges, multiple languages and UI scales; switch between text and icons live. No clipping, overlap or missing numeric value.
+
+## 0.2.5
+- Upgrade from text mode and icon mode alike: check the resource-label choice is absent in Mod settings and all visible bars show external icons only. Unused/hidden resources must hide their icon too.
+- At every height 24–48 and width 160–440, check numbers 0, 9, 10, 65 and larger resources. No resource names, clipping, overlap or missing numeric values. Try narrow HP, shield, different UI scales and quick slots. Existing settings remain intact.

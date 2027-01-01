@@ -8,11 +8,11 @@ using ValheimModCore;
 namespace ValheimHUD
 {
     [BepInPlugin(Guid, "ValheimHUD", Version)]
-    [BepInDependency(ModCore.Guid,"0.2.4")]
+    [BepInDependency(ModCore.Guid,"0.2.5")]
     public sealed class HudPlugin : BaseUnityPlugin
     {
         public const string Guid = "asboldyrev.valheim.hud";
-        public const string Version = "0.2.4";
+        public const string Version = "0.2.5";
         private ModRegistration registration;
         private PlayerHudModule playerHud;
         private ConfigEntry<bool> show;

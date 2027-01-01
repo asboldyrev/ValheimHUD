@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.5 — experimental
+- Remove text resource names and their mode selector entirely. All visible bars always use their outer-edge Lucide icon, regardless of earlier saved label mode.
+- Simplify numeric readout layout: the current value occupies the entire padded track, with no name or competing slot.
+- Keep existing resource geometry, colors, size/position settings, food, power and summon HUD. Test numeric fitting and mirrored icon placement across all supported bar heights.
+
 ## 0.2.4 — experimental
 - Prevent resource name and current-value overlap on narrow tracks (notably adrenaline at taller configured bar heights).
 - Check actual TMP glyph bounds as well as independent font measurements; use separate clipped text viewports. Current values retain priority; names hide entirely when insufficient space exists.

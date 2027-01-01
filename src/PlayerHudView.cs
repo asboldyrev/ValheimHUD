@@ -20,7 +20,7 @@ namespace ValheimHUD
         private readonly ResourceIcons icons=new ResourceIcons();
         private readonly GuardianPowerArt guardianArt=new GuardianPowerArt();
         private readonly List<FoodTile> foods=new List<FoodTile>();
-        private TextProbe numberProbe,labelProbe;
+        private TextProbe numberProbe;
         // Never measure on the displayed TMP object: its dimensions, autosize
         // state and processing buffer can depend on the previous render.
         private sealed class TextProbe
@@ -28,12 +28,12 @@ namespace ValheimHUD
             private readonly TextMeshProUGUI probe;
             private readonly Dictionary<string,MeterTextExtent> cache=new Dictionary<string,MeterTextExtent>();
             private float widestDigit,digitHeight;
-            internal TextProbe(Transform parent,TextRole role)
+            internal TextProbe(Transform parent)
             {
-                probe=ModCore.UI.Text(parent,"",role,Tone.Ink,TextAlignmentOptions.Center,role==TextRole.Data);
+                probe=ModCore.UI.Text(parent,"",TextRole.Data,Tone.Ink,TextAlignmentOptions.Center,true);
                 Ui.Place(probe.rectTransform,Vector2.zero,Vector2.zero,-10000,-10000,2048,2048);
                 probe.color=Color.clear;probe.richText=false;probe.raycastTarget=false;
-                probe.enableAutoSizing=false;probe.fontSize=MeterTextLayout.ReferenceFont;
+                probe.enableAutoSizing=false;probe.fontSize=MeterNumberLayout.ReferenceFont;
                 probe.textWrappingMode=TextWrappingModes.NoWrap;
                 probe.overflowMode=TextOverflowModes.Overflow;probe.margin=Vector4.zero;
             }
@@ -43,8 +43,8 @@ namespace ValheimHUD
                 if(cache.TryGetValue(value,out var found))return found;
                 // Explicit unconstrained measurement at a constant font size.
                 var size=probe.GetPreferredValues(value,32768,32768);
-                float w=MeterValue.Finite(size.x)&&size.x>0?size.x:value.Length*MeterTextLayout.ReferenceFont*.65f;
-                float h=MeterValue.Finite(size.y)&&size.y>0?size.y:MeterTextLayout.ReferenceFont*1.4f;
+                float w=MeterValue.Finite(size.x)&&size.x>0?size.x:value.Length*MeterNumberLayout.ReferenceFont*.65f;
+                float h=MeterValue.Finite(size.y)&&size.y>0?size.y:MeterNumberLayout.ReferenceFont*1.4f;
                 // Preferred metrics alone can underestimate fallback glyphs.
                 // Measure the actual character geometry in the same font too.
                 Ui.Set(probe,value);
@@ -70,20 +70,19 @@ namespace ValheimHUD
                         digitHeight=Mathf.Max(digitHeight,digit.Height);
                     }
                 }
-                // A changing value must not squeeze or flicker the label.
+                // Reserve all capacity digits for a stable numeric font size.
                 return new MeterTextExtent(Mathf.Max(current.Width,widestDigit*maximumDigits),
                     Mathf.Max(current.Height,digitHeight));
             }
         }
         private sealed class Meter
         {
-            internal RectTransform Root,Fill,LabelBounds,NumberBounds,IconPlate;
-            internal TextMeshProUGUI Label,Number;
+            internal RectTransform Root,Fill,NumberBounds,IconPlate;
+            internal TextMeshProUGUI Number;
             internal bool TextReady,LastLeft;
             internal float LastWidth,LastHeight;
             internal int LastDigits;
-            internal MeterLabelMode LastMode;
-            internal string LastLabel,LastNumber;
+            internal string LastNumber;
         }
         private sealed class FoodTile
         {
@@ -99,8 +98,7 @@ namespace ValheimHUD
             canvas=new UiCanvas("ValheimHUD player",UiLayers.Hud,false);
             vitals=Ui.Node(canvas.Root,"Player resources");
             foodRoot=Ui.Node(canvas.Root,"Food column");
-            numberProbe=new TextProbe(canvas.Root,TextRole.Data);
-            labelProbe=new TextProbe(canvas.Root,TextRole.Caption);
+            numberProbe=new TextProbe(canvas.Root);
             health=CreateMeter("Health",ResourceIcon.Health,new Color32(158,47,45,255));
             stamina=CreateMeter("Stamina",ResourceIcon.Stamina,new Color32(168,117,25,255));
             eitr=CreateMeter("Eitr",ResourceIcon.Eitr,new Color32(100,72,160,255));
@@ -122,27 +120,22 @@ namespace ValheimHUD
             var track=Solid(panel,"Track",new Color32(21,19,17,255));
             Ui.Stretch(track,2,2,2,2);
             var fill=Solid(track,"Fill",color);
-            // Each readout has its own clip region. Even if a font's
-            // preferred metrics are inaccurate, its glyphs cannot overlap
-            // the other readout or spill out of the track.
-            var titleSlot=Ui.Node(panel,"Resource name viewport");
-            titleSlot.gameObject.AddComponent<RectMask2D>();
+            // The numeric readout owns the entire inset track, with no
+            // resource name or competing text slot.
             var numberSlot=Ui.Node(panel,"Resource number viewport");
             numberSlot.gameObject.AddComponent<RectMask2D>();
-            var title=u.Text(titleSlot,"",TextRole.Caption,Tone.Ink,TextAlignmentOptions.MidlineLeft,false);
             var value=u.Text(numberSlot,"",TextRole.Data,Tone.Ink,TextAlignmentOptions.MidlineRight,true);
-            Ui.Stretch(title.rectTransform);Ui.Stretch(value.rectTransform);
+            Ui.Stretch(value.rectTransform);
             var iconPlate=u.Panel(vitals,name+" icon",Surface.Card,1,false);
             var node=Ui.Node(iconPlate,"Lucide resource icon");Ui.Stretch(node,2,2,2,2);
             var glyph=node.gameObject.AddComponent<Image>();glyph.sprite=icons.Get(kind);glyph.preserveAspect=true;
             glyph.color=new Color32(250,243,224,255);glyph.raycastTarget=false;
-            StyleText(title,14,10);StyleText(value,15,10);
+            StyleText(value,15,10);
             // Manual fitting below handles both dimensions. Ellipsis can
             // erase an entire single-line string at certain rect heights.
-            title.enableAutoSizing=false;value.enableAutoSizing=false;
-            title.overflowMode=TextOverflowModes.Overflow;value.overflowMode=TextOverflowModes.Overflow;
-            return new Meter{Root=panel,Fill=fill,Label=title,Number=value,LabelBounds=titleSlot,
-                NumberBounds=numberSlot,IconPlate=iconPlate};
+            value.enableAutoSizing=false;
+            value.overflowMode=TextOverflowModes.Overflow;
+            return new Meter{Root=panel,Fill=fill,Number=value,NumberBounds=numberSlot,IconPlate=iconPlate};
         }
         private static void StyleText(TextMeshProUGUI label,float size,float min)
         {
@@ -167,33 +160,26 @@ namespace ValheimHUD
 
         // Keep the number against the inner edge of every bar. No external
         // readout plates, so short capacities stay visually aligned.
-        private float DrawMeter(Meter meter,string label,MeterValue value,bool visible,PlayerHudLayout layout,
-            bool left,float y,float height,MeterLabelMode mode,string overrideText=null)
+        private float DrawMeter(Meter meter,MeterValue value,bool visible,PlayerHudLayout layout,
+            bool left,float y,float height,string overrideText=null)
         {
             meter.Root.gameObject.SetActive(visible);
-            meter.IconPlate.gameObject.SetActive(visible&&mode==MeterLabelMode.Icons);
+            meter.IconPlate.gameObject.SetActive(visible);
             if(!visible){meter.TextReady=false;return 0;}
             float width=layout.BarWidth(value.Maximum),x=layout.BarX(width,left);
             string number=overrideText??value.Text;
             Place(meter.Root,x,y,width,height);Fill(meter.Fill,value.Fraction,left);
             int digits=overrideText==null?value.MaximumDigits:0;
             if(!meter.TextReady||meter.LastWidth!=width||meter.LastHeight!=height||
-                meter.LastNumber!=number||meter.LastLabel!=label||meter.LastDigits!=digits||
-                meter.LastLeft!=left||meter.LastMode!=mode)
+                meter.LastNumber!=number||meter.LastDigits!=digits||meter.LastLeft!=left)
             {
-                meter.TextReady=LayoutText(meter,label,number,digits,width,height,left,mode);
+                meter.TextReady=LayoutNumber(meter,number,digits,width,height,left);
                 meter.LastWidth=width;meter.LastHeight=height;meter.LastNumber=number;
-                meter.LastLabel=label;meter.LastDigits=digits;meter.LastLeft=left;meter.LastMode=mode;
+                meter.LastDigits=digits;meter.LastLeft=left;
             }
-            float extent=width;
-            if(mode==MeterLabelMode.Icons)
-            {
-                float size=layout.IconSize;
-                float xp=left?x-PlayerHudLayout.IconGap-size:x+extent+PlayerHudLayout.IconGap;
-                Place(meter.IconPlate,xp,y+(height-size)*.5f,size,size);
-                extent+=PlayerHudLayout.IconGap+size;
-            }
-            return extent;
+            float size=layout.IconSize;
+            Place(meter.IconPlate,layout.IconX(width,left),y+(height-size)*.5f,size,size);
+            return layout.OccupiedWidth(width);
         }
         private static bool TryGlyphBounds(TMP_Text text,out Vector2 lo,out Vector2 hi)
         {
@@ -218,8 +204,7 @@ namespace ValheimHUD
         }
 
         // null means that no mesh is available yet (for example during
-        // initial canvas activation). Recheck next tick rather than hiding
-        // a legitimately fitting label permanently.
+        // initial canvas activation). Recheck the numeric mesh next tick.
         private static bool? InspectText(TextMeshProUGUI text,out Vector2 size)
         {
             size=Vector2.zero;
@@ -229,70 +214,31 @@ namespace ValheimHUD
             if(!TryGlyphBounds(text,out var lo,out var hi))return null;
             size=hi-lo;
             var r=text.rectTransform.rect;
-            return MeterTextLayout.GlyphsFit(lo.x,lo.y,hi.x,hi.y,r.xMin,r.yMin,r.xMax,r.yMax);
+            return MeterNumberLayout.GlyphsFit(lo.x,lo.y,hi.x,hi.y,r.xMin,r.yMin,r.xMax,r.yMax);
         }
 
-        private bool LayoutText(Meter meter,string label,string number,int digits,float width,float height,
-            bool left,MeterLabelMode mode)
+        private bool LayoutNumber(Meter meter,string number,int digits,float width,float height,bool left)
         {
-            Ui.Set(meter.Label,label);Ui.Set(meter.Number,number);
-            var numberExtent=numberProbe.Numeric(number,digits);
-            var labelExtent=mode==MeterLabelMode.Text?labelProbe.Measure(label):default;
-            var layout=new MeterTextLayout(width,height,numberExtent,labelExtent,mode==MeterLabelMode.Text);
-            meter.Label.alignment=left?TextAlignmentOptions.MidlineLeft:TextAlignmentOptions.MidlineRight;
+            Ui.Set(meter.Number,number);
+            var extent=numberProbe.Numeric(number,digits);
+            var layout=new MeterNumberLayout(width,height,extent);
             meter.Number.alignment=left?TextAlignmentOptions.MidlineRight:TextAlignmentOptions.MidlineLeft;
-            float pad=PlayerHudLayout.NumberInset,vpad=MeterTextLayout.VerticalInset;
-            float inner=width-2*pad,h=height-2*vpad;
-            float n=layout.NumberWidth;
-            bool show=layout.ShowLabel,ready=true;
-            meter.LabelBounds.gameObject.SetActive(show);
-            Place(meter.NumberBounds,left?width-pad-n:pad,vpad,n,h);
+            float pad=PlayerHudLayout.NumberInset,vpad=MeterNumberLayout.VerticalInset;
+            float inner=layout.NumberWidth,h=height-2*vpad;
+            Place(meter.NumberBounds,pad,vpad,inner,h);
             meter.Number.fontSize=layout.NumberFont;
-
-            if(show)
+            // Keep the entire value within its single viewport, including
+            // very narrow modded capacities and fallback glyphs.
+            for(int attempt=0;attempt<5;attempt++)
             {
-                // Check the actual numerals before giving any space to the
-                // name. If the estimated slot is too small, number wins.
-                var numberFits=InspectText(meter.Number,out _);
-                if(numberFits==false)show=false;
-                else if(!numberFits.HasValue)ready=false;
-                if(show)
-                {
-                    Place(meter.LabelBounds,left?pad:pad+n+MeterTextLayout.Gap,
-                        vpad,layout.LabelWidth,h);
-                    meter.Label.fontSize=layout.LabelFont;
-                    var labelFits=InspectText(meter.Label,out var actual);
-                    // Height mismatch may be caused by fallback ascenders.
-                    // Shrink height only; never let a long name encroach
-                    // horizontally on the number, even by a single glyph.
-                    if(labelFits==false&&actual.x<=layout.LabelWidth-.5f&&actual.y>0)
-                    {
-                        float ratio=Mathf.Min(.96f,(h-.8f)/actual.y);
-                        meter.Label.fontSize=Mathf.Max(.1f,meter.Label.fontSize*ratio);
-                        labelFits=InspectText(meter.Label,out _);
-                    }
-                    if(labelFits==false)show=false;
-                    else if(!labelFits.HasValue)ready=false;
-                }
+                var fits=InspectText(meter.Number,out var actual);
+                if(!fits.HasValue)return false;
+                if(fits.Value)return true;
+                float ratio=Mathf.Min(.92f,Mathf.Min(
+                    (inner-.5f)/Mathf.Max(.1f,actual.x),(h-.5f)/Mathf.Max(.1f,actual.y)));
+                meter.Number.fontSize=Mathf.Max(.1f,meter.Number.fontSize*Mathf.Max(.1f,ratio));
             }
-            meter.LabelBounds.gameObject.SetActive(show);
-            if(!show)
-            {
-                // No label: always give the complete inset width to the
-                // current value. Fit its real mesh if metrics were off.
-                Place(meter.NumberBounds,pad,vpad,inner,h);
-                meter.Number.fontSize=layout.NumberFont;
-                for(int attempt=0;attempt<5;attempt++)
-                {
-                    var fits=InspectText(meter.Number,out var actual);
-                    if(!fits.HasValue){ready=false;break;}
-                    if(fits.Value)break;
-                    float ratio=Mathf.Min(.92f,Mathf.Min(
-                        (inner-.5f)/Mathf.Max(.1f,actual.x),(h-.5f)/Mathf.Max(.1f,actual.y)));
-                    meter.Number.fontSize=Mathf.Max(.1f,meter.Number.fontSize*Mathf.Max(.1f,ratio));
-                }
-            }
-            return ready;
+            return InspectText(meter.Number,out _)==true;
         }
 
         private FoodTile CreateFood()
@@ -363,7 +309,7 @@ namespace ValheimHUD
             }
         }
         internal bool Render(PlayerHudData data,int desiredWidth,int desiredHeight,int offsetX,int offsetY,
-            int desiredFoodSize,int foodX,int foodY,bool showUnused,bool showShield,MeterLabelMode mode,Rect? quickSlots)
+            int desiredFoodSize,int foodX,int foodY,bool showUnused,bool showShield,Rect? quickSlots)
         {
             Ensure();
             float factor=canvas.Scale(ModCore.InterfaceScale);
@@ -384,13 +330,12 @@ namespace ValheimHUD
             float foodHeight=PlayerHudLayout.FoodHeight(count,size);
             float mealLeft=Mathf.Clamp(foodX,4,sw-size-4),mealBottom=Mathf.Max(4,foodY);
             float leftExtent=0,rightExtent=0;
-            leftExtent=Mathf.Max(leftExtent,DrawMeter(health,L("Health","Здоровье","Gesundheit"),data.Health,true,layout,true,layout.PrimaryY,layout.PrimaryHeight,mode));
-            leftExtent=Mathf.Max(leftExtent,DrawMeter(eitr,L("Eitr","Эйтр","Eitr"),data.Eitr,hasEitr,layout,true,0,layout.SecondaryHeight,mode));
-            rightExtent=Mathf.Max(rightExtent,DrawMeter(stamina,L("Stamina","Выносливость","Ausdauer"),data.Stamina,true,layout,false,layout.PrimaryY,layout.PrimaryHeight,mode));
-            rightExtent=Mathf.Max(rightExtent,DrawMeter(adrenaline,L("Adrenaline","Адреналин","Adrenalin"),data.Adrenaline,hasAdrenaline,layout,false,0,layout.SecondaryHeight,mode));
-            leftExtent=Mathf.Max(leftExtent,DrawMeter(shield,L("Barrier","Барьер","Barriere"),data.Shield.Capacity,hasShield,layout,true,layout.ShieldY,layout.ShieldHeight,mode,data.Shield.Known?null:"?"));
-            // Use actual occupied bounds (not the extra space reserved for
-            // narrow numeric labels) when avoiding existing quick slots.
+            leftExtent=Mathf.Max(leftExtent,DrawMeter(health,data.Health,true,layout,true,layout.PrimaryY,layout.PrimaryHeight));
+            leftExtent=Mathf.Max(leftExtent,DrawMeter(eitr,data.Eitr,hasEitr,layout,true,0,layout.SecondaryHeight));
+            rightExtent=Mathf.Max(rightExtent,DrawMeter(stamina,data.Stamina,true,layout,false,layout.PrimaryY,layout.PrimaryHeight));
+            rightExtent=Mathf.Max(rightExtent,DrawMeter(adrenaline,data.Adrenaline,hasAdrenaline,layout,false,0,layout.SecondaryHeight));
+            leftExtent=Mathf.Max(leftExtent,DrawMeter(shield,data.Shield.Capacity,hasShield,layout,true,layout.ShieldY,layout.ShieldHeight,data.Shield.Known?null:"?"));
+            // Include the visible outer icons when avoiding quick slots.
             float actualLeft=left+layout.LeftSide-leftExtent,actualRight=left+layout.RightX+rightExtent;
             if(quickSlots.HasValue)
             {
@@ -420,7 +365,7 @@ namespace ValheimHUD
         }
         public void Dispose()
         {
-            canvas?.Dispose();canvas=null;vitals=null;foodRoot=null;power=null;foods.Clear();numberProbe=null;labelProbe=null;icons.Dispose();guardianArt.Dispose();
+            canvas?.Dispose();canvas=null;vitals=null;foodRoot=null;power=null;foods.Clear();numberProbe=null;icons.Dispose();guardianArt.Dispose();
         }
     }
 }

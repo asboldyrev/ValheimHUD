@@ -36,3 +36,7 @@ MeterTextLayout computes independent font and horizontal slots from fixed-refere
 ## 0.2.4
 
 Preferred TMP metrics can underestimate visible fallback glyph bounds. Measure using fixed-size probes with the matching text style, then validate live generated bounds whenever text layout inputs change. Separate RectMask2D viewports provide a hard no-overlap boundary. A name that cannot fit at its height-appropriate font size is omitted instead of horizontally compressed; the numeric value receives the entire inset region and is fitted to actual glyph bounds. Verify in-game fonts and clipping at every slider height.
+
+## 0.2.5
+
+Remove the resource name mode, registration, label probe, title objects, slots and conditional fit logic. Existing saved label-mode values are ignored; resource icons are unconditional for visible bars. MeterNumberLayout fits only the current value in the full padded track; actual glyph verification remains. Icon extent and placement are pure layout policy and covered by tests. All other settings and native HUD behavior are unchanged.
