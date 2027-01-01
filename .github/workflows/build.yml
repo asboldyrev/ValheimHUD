@@ -15,6 +15,8 @@ jobs:
           repository: asboldyrev/ValheimModCore
           ref: 41adf001e74fc93fc53fa759833126ea92748579
           path: _core
+      - name: Validate version and Core dependency metadata
+        run: python3 tests/check_metadata.py --core-root _core
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'

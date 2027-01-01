@@ -4,7 +4,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>ValheimHUD</AssemblyName>
     <RootNamespace>ValheimHUD</RootNamespace>
-    <Version>0.2.5</Version>
+    <Version>0.2.6</Version>
     <CoreRoot Condition="'$(CoreRoot)' == ''">../../ValheimModCore</CoreRoot>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
   </PropertyGroup>

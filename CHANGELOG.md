@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.6 — experimental
+- Fix startup regression in 0.2.5: restore the minimum BepInEx dependency on ValheimModCore 0.2.4, matching the package manifest and pinned build reference. The incorrect 0.2.5 dependency caused BepInEx to skip loading ValheimHUD when Core 0.2.4 was installed.
+- Validate plugin, project and manifest versions plus Core dependency consistency in CI before compiling and publishing artifacts. Preserve icons-only resource HUD from 0.2.5 and all settings.
+
 ## 0.2.5 — experimental
 - Remove text resource names and their mode selector entirely. All visible bars always use their outer-edge Lucide icon, regardless of earlier saved label mode.
 - Simplify numeric readout layout: the current value occupies the entire padded track, with no name or competing slot.

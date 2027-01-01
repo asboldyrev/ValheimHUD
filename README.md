@@ -2,7 +2,7 @@
 
 Client-only HUD improvements for Valheim, powered by [ValheimModCore](https://github.com/asboldyrev/ValheimModCore).
 
-## Experimental 0.2.5 — player HUD
+## Experimental 0.2.6 — player HUD
 
 Compact framed resource bars centered at the bottom: health and eitr grow from center to left, stamina and adrenaline from center to right. Track length represents maximum reserve on a common scale (configurable width per 200 points); coloured fill represents current reserve. Scale is reduced equally for all resources when screen space requires it. Current values only, aligned to the inner edges with 8 units of padding. Tiny tracks have a minimum readable width rather than external number plates. Outer-edge Lucide resource icons identify every visible resource. No text names or label-mode setting. Current numeric values occupy the entire inset width of their own track, with font fitting and consistent padding. The large Forsaken power tile spans three rows; it reads the selected power and cooldown directly and renders a grayscale version of its original runtime sprite when recovering. A thin blue magic barrier meter above health displays remaining absorption while active. Unavailable eitr and adrenaline are hidden by default. Three vertically aligned food slots at the lower left show native item icons, native blinking and timers, and a duration track. Modded additional food slots are displayed if present.
 

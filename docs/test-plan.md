@@ -44,3 +44,6 @@
 ## 0.2.5
 - Upgrade from text mode and icon mode alike: check the resource-label choice is absent in Mod settings and all visible bars show external icons only. Unused/hidden resources must hide their icon too.
 - At every height 24–48 and width 160–440, check numbers 0, 9, 10, 65 and larger resources. No resource names, clipping, overlap or missing numeric values. Try narrow HP, shield, different UI scales and quick slots. Existing settings remain intact.
+
+## 0.2.6
+- Install alongside ValheimModCore 0.2.4, replacing the previous HUD DLL. Confirm BepInEx loads ValheimHUD 0.2.6, the ValheimHUD tab appears in Mod settings, custom bars/food/power return and summon HUD works. Existing text-mode settings remain ignored.

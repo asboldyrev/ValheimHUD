@@ -40,3 +40,7 @@ Preferred TMP metrics can underestimate visible fallback glyph bounds. Measure u
 ## 0.2.5
 
 Remove the resource name mode, registration, label probe, title objects, slots and conditional fit logic. Existing saved label-mode values are ignored; resource icons are unconditional for visible bars. MeterNumberLayout fits only the current value in the full padded track; actual glyph verification remains. Icon extent and placement are pure layout policy and covered by tests. All other settings and native HUD behavior are unchanged.
+
+## 0.2.6
+
+The HUD version and minimum Core version are independent. In 0.2.5 a broad version replacement accidentally changed the BepInEx Core requirement without changing the manifest or pinned Core revision. CI now runs `python3 tests/check_metadata.py --core-root _core` to verify version metadata and the pinned dependency before compiling. Update each version explicitly rather than doing global replacement.
