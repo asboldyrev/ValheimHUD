@@ -233,7 +233,7 @@ namespace ValheimHUD
         {
             lastPosition=Root.anchoredPosition;lastScale=Root.localScale;moved=true;
         }
-        internal bool Render(List<HintRect> obstacles,out HintRect occupied)
+        internal bool Render(List<HintRect> obstacles,int scalePercent,out HintRect occupied)
         {
             occupied=default;Reveal();RestorePosition();
             if(!Active)return false;
@@ -244,25 +244,36 @@ namespace ValheimHUD
             float margin=6*unit,padX=6*unit,padY=4*unit,gap=6*unit;
             var framed=Inflate(bounds,padX,padY);
             basePosition=Root.anchoredPosition;baseScale=Root.localScale;
-            float fit=HintDockPolicy.FitScale(framed.width,framed.height,Screen.width,Screen.height,margin);
-            if(fit<1&&fit>=.6f)
+            var native=HintScreenBounds.DockRect(framed);
+            float fit=HintDockPolicy.Scale(scalePercent,framed.width,framed.height,Screen.width,Screen.height,margin);
+            if(fit<1)
             {
-                Root.localScale=baseScale*fit;RememberPosition();
-                if(VisualBounds(out bounds))framed=Inflate(bounds,padX*fit,padY*fit);
+                Root.localScale=new Vector3(baseScale.x*fit,baseScale.y*fit,baseScale.z);RememberPosition();
+                if(!VisualBounds(out bounds))
+                {
+                    RestorePosition();
+                    if(backdrop!=null)backdrop.gameObject.SetActive(false);
+                    return false;
+                }
+                framed=Inflate(bounds,padX*fit,padY*fit);
             }
-            var desired=HintScreenBounds.DockRect(framed);
-            if(HintDockPolicy.TryDock(desired,Screen.width,Screen.height,margin,gap,obstacles,out var dock)&&
-                Root.parent is RectTransform p)
+            var actual=HintScreenBounds.DockRect(framed);
+            // Scale is measured before selecting a free lane. Retain the
+            // native right/left/center alignment independently of root pivot.
+            var desired=HintDockPolicy.PreserveAnchor(native,actual,Screen.width);
+            if(!HintDockPolicy.TryDock(desired,Screen.width,Screen.height,margin,gap,obstacles,out var dock))
+                dock=desired;
+            if(Root.parent is RectTransform p)
             {
                 var camera=HintScreenBounds.CameraFor(Root);
-                if(RectTransformUtility.ScreenPointToLocalPointInRectangle(p,new Vector2(desired.X,desired.Y),camera,out var from)&&
+                if(RectTransformUtility.ScreenPointToLocalPointInRectangle(p,new Vector2(actual.X,actual.Y),camera,out var from)&&
                     RectTransformUtility.ScreenPointToLocalPointInRectangle(p,new Vector2(dock.X,dock.Y),camera,out var to))
                 {
                     var shift=to-from;
                     if(shift.sqrMagnitude>.0001f)
                     {
                         Root.anchoredPosition+=shift;RememberPosition();
-                        framed.position+=new Vector2(dock.X-desired.X,dock.Y-desired.Y);
+                        framed.position+=new Vector2(dock.X-actual.X,dock.Y-actual.Y);
                     }
                 }
             }

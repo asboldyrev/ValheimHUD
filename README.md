@@ -14,7 +14,7 @@ The native HUD-filtered status effects move to a compact, centered panel below t
 
 ## Control hints (0.4.0)
 
-The native contextual `KeyHints` rows keep the game's current labels, bindings and controller glyphs. By default they use Core-themed keycaps, text and a compact backplate, and move to free screen space around player meters, food, summons, effects, enemy cards and inventory panels. The Control hints settings allow disabling the hints altogether or restoring their native style. No input bindings or game visibility/context checks are changed. If the screen has no free space the original position remains available as a fallback.
+The native contextual `KeyHints` rows keep the game's current labels, bindings and controller glyphs. By default they use Core-themed keycaps, text and a compact backplate, and move to free screen space around player meters, food, summons, effects, enemy cards and inventory panels. The Control hints settings allow disabling the hints altogether or restoring their native style, and adjusting the themed row's proportional scale (50–100%, default 65%). No input bindings or game visibility/context checks are changed. If the screen has no free space the original position remains available as a fallback.
 
 ## Enemy HUD (0.4.0)
 

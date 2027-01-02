@@ -60,3 +60,5 @@
 
 ## Control hints
 - Test combat with melee/ranged weapon and key chords; build, repair, inventory, chest, crafting, split stack, fishing, radial and barber contexts. Verify text/keys follow native bindings and game language; switch keyboard/gamepad and confirm controller glyphs remain. Change HUD scale, bar width/offset, food position, inventory window and quick-slot layout, and test wide/narrow screens. Verify hints retain native placement when free and move beside/above occupied panels when necessary. Toggle show/hidden/native style repeatedly; verify context switches, loading, portal, death and uninstall restore native appearance without changing any input bindings. Test native hints disabled in game settings and confirm they stay absent.
+
+- Test control hint scale at 50%, default 65%, and 100% in all contexts. Verify text, key icon frames and row backplate scale together; long rows remain within free HUD space, alignment stays native and repeated scale changes do not compound or drift. Turning custom styling off restores vanilla scale and position.

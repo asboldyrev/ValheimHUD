@@ -17,7 +17,25 @@ namespace ValheimHUD
     }
     internal static class HintDockPolicy
     {
+        internal const int DefaultPercent=65,MinPercent=50,MaxPercent=100;
         private static float Clamp(float value,float min,float max)=>Math.Max(min,Math.Min(max,value));
+        internal static float Scale(int percent,float width,float height,float sw,float sh,float margin)
+        {
+            float requested=Clamp(percent,MinPercent,MaxPercent)/100f;
+            // Do not enlarge a row to fit; automatically compact very wide
+            // contexts further when needed, but keep a readable lower limit.
+            return Math.Min(requested,Math.Max(MinPercent/100f,FitScale(width,height,sw,sh,margin)));
+        }
+        internal static HintRect PreserveAnchor(HintRect native,HintRect scaled,float screenWidth)
+        {
+            float left=native.X,right=screenWidth-native.Right;
+            // Centered native rows stay centered. Otherwise keep the near
+            // screen edge, even when the native transform has a different pivot.
+            float x=Math.Abs(left-right)<=screenWidth*.02f
+                ?native.X+(native.W-scaled.W)*.5f
+                :left<right?native.X:native.Right-scaled.W;
+            return scaled.At(x,native.Y);
+        }
         internal static float FitScale(float width,float height,float sw,float sh,float margin)
         {
             if(width<=0||height<=0)return 1;

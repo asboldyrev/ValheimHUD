@@ -14,6 +14,7 @@ namespace ValheimHUD
         private static KeyHintModule current;
         private static readonly FieldInfo[] Fields=typeof(KeyHints).GetFields(BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic);
         private readonly ConfigEntry<bool> show,custom;
+        private readonly ConfigEntry<int> scale;
         private readonly Action<List<Rect>> collect;
         private readonly Action<string> warn;
         private readonly Dictionary<RectTransform,HintRow> rows=new Dictionary<RectTransform,HintRow>();
@@ -37,9 +38,13 @@ namespace ValheimHUD
             this.collect=collect;this.warn=warn;
             show=config.Bind("Key hints","Show key hints",true);
             custom=config.Bind("Key hints","Custom hint style",true);
+            scale=config.Bind("Key hints","Hint scale",HintDockPolicy.DefaultPercent,
+                new ConfigDescription("Scale of themed hints as a percentage of the original size.",
+                    new AcceptableValueRange<int>(HintDockPolicy.MinPercent,HintDockPolicy.MaxPercent)));
             var section=registration.AddSection(()=>L("Control hints","Подсказки управления","Steuerungshinweise"));
             section.AddToggle(show,()=>L("Show control hints","Показывать подсказки управления","Steuerungshinweise anzeigen"));
             section.AddToggle(custom,()=>L("Custom hint style","Новый стиль подсказок","Eigenes Hinweisdesign"));
+            section.AddSlider(scale,()=>L("Hint scale (%)","Масштаб подсказок (%)","Hinweisgröße (%)"),HintDockPolicy.MinPercent,HintDockPolicy.MaxPercent);
             try
             {
                 var update=AccessTools.Method(typeof(KeyHints),"UpdateHints");
@@ -137,7 +142,7 @@ namespace ValheimHUD
                     if(b.width>0&&b.height>0&&b.xMax>0&&b.xMin<Screen.width&&b.yMax>0&&b.yMin<Screen.height)
                         obstacles.Add(HintScreenBounds.DockRect(b));
                 foreach(var root in discovered)
-                    if(rows[root].Render(obstacles,out var used))obstacles.Add(used);
+                    if(rows[root].Render(obstacles,scale.Value,out var used))obstacles.Add(used);
                 lastWarning=null;
             }
             catch(Exception e)

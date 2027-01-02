@@ -264,6 +264,21 @@ static class Program
                 foreach(var o in gaps)Check(!placed.Overlaps(o,6),"hints avoid obstacles");
             }
         }
+        Check(HintDockPolicy.DefaultPercent==65&&HintDockPolicy.Scale(65,1800,50,1920,1080,6)==.65f,"compact hint default");
+        Check(HintDockPolicy.Scale(100,500,40,1920,1080,6)==1f&&HintDockPolicy.Scale(20,500,40,1920,1080,6)==.5f,"hint scale range and native size");
+        Check(HintDockPolicy.Scale(80,2400,40,1600,900,6)<.8f&&HintDockPolicy.Scale(50,4000,40,1600,900,6)==.5f,"hint scale fit and minimum");
+        var nativeHints=new HintRect(180,20,1720,48);
+        var smallHints=new HintRect(550,35,1118,31.2f);
+        var anchored=HintDockPolicy.PreserveAnchor(nativeHints,smallHints,1920);
+        Check(anchored.Right==nativeHints.Right&&anchored.Y==nativeHints.Y,"compact hints keep right bottom edge");
+        var centerHints=HintDockPolicy.PreserveAnchor(new HintRect(460,15,1000,48),new HintRect(0,0,650,31.2f),1920);
+        Check(centerHints.X==635&&centerHints.Y==15,"compact centered row remains centered");
+        Check(HintDockPolicy.PreserveAnchor(new HintRect(20,15,500,48),new HintRect(100,30,325,31.2f),1920).X==20,"compact left-aligned row stays left");
+        Check(HintDockPolicy.TryDock(anchored,1920,1080,6,6,hintObstacles,out var compactDock)&&
+            compactDock.W==smallHints.W&&compactDock.Y>=126,"compact inventory row avoids player bars");
+        Check(HintDockPolicy.TryDock(HintDockPolicy.PreserveAnchor(new HintRect(1300,20,600,48),
+            new HintRect(1500,20,390,31.2f),1920),1920,1080,6,6,hintObstacles,out var combatDock)&&
+            combatDock.Y==20&&combatDock.Right==1900,"compact combat row stays next to HUD");
         Console.WriteLine("Passed "+checks+" HUD policy checks.");
     }
 }
