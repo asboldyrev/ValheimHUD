@@ -52,3 +52,7 @@ StatusEffectModule owns settings, update and reversible native masking lifecycle
 ## 0.4.0
 
 EnemyHudModule is an independent observer of the native EnemyHud.UpdateHuds postfix. It reads visible native HudData anchors, filters hostile creatures only, and never alters the native visibility test or scans for extra enemies. NativeEnemyHud owns each reversible CanvasGroup mask, applied only after a replacement card is ready. EnemyHudData reads body damage modifiers from Character.GetDamageModifiers(null), maps only recognized modifier enums, and uses the existing barrier/status readers for locally available data. EnemyHudPolicy and layout are pure regression-tested; EnemyHudView owns passive Core canvas placement for future Core integration. Game-specific and other-mod status effects may be unavailable on non-owning clients; weak spots and final damage are not represented. Lucide assets and notices are included. Avoid modifying game mechanics or third-party code. Keep the 0.2.4 Core dependency.
+
+## 1.0.0
+
+First public release from the in-game-tested experimental/0.4.0 branch. Keep all existing settings, Core dependency and HUD behavior unchanged. The English README references the original WebP screenshots in this versioned release branch; screenshots are documentation assets, not installed plugin files. No automatic Thunderstore upload.

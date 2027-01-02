@@ -1,8 +1,8 @@
 {
   "name": "ValheimHUD",
-  "version_number": "0.4.0",
-  "website_url": "https://github.com/asboldyrev/ValheimHUD/tree/experimental/0.4.0",
-  "description": "Client-only native-themed HUD: player resources, food, power, status effects, enemy information, magic barrier and individual summon cards. Powered by ValheimModCore.",
+  "version_number": "1.0.0",
+  "website_url": "https://github.com/asboldyrev/ValheimHUD/tree/release/1.0.0",
+  "description": "Client-side HUD overhaul: resource bars, food, Forsaken power, summons, status effects, enemy weaknesses and resistances, and compact control hints.",
   "dependencies": [
     "denikson-BepInExPack_Valheim-5.4.2360",
     "asboldyrev-ValheimModCore-0.2.4"

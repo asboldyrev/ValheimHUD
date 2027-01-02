@@ -1,33 +1,95 @@
 # ValheimHUD
 
-Client-only HUD improvements for Valheim, powered by [ValheimModCore](https://github.com/asboldyrev/ValheimModCore).
+**A compact, configurable client-side HUD overhaul for Valheim, powered by [ValheimModCore](https://thunderstore.io/c/valheim/p/asboldyrev/ValheimModCore/).**
 
-## Experimental 0.4.0 — player HUD
+Keep your resources, food, Forsaken power, active effects, summons and enemy information visible in a consistent interface, without changing game mechanics.
 
-Compact framed resource bars centered at the bottom: health and eitr grow from center to left, stamina and adrenaline from center to right. Track length represents maximum reserve on a common scale (configurable width per 200 points); coloured fill represents current reserve. Scale is reduced equally for all resources when screen space requires it. Current values only, aligned to the inner edges with 8 units of padding. Tiny tracks have a minimum readable width rather than external number plates. Outer-edge Lucide resource icons identify every visible resource. No text names or label-mode setting. Current numeric values occupy the entire inset width of their own track, with font fitting and consistent padding. The large Forsaken power tile spans three rows; it reads the selected power and cooldown directly and renders a grayscale version of its original runtime sprite when recovering. A thin blue magic barrier meter above health displays remaining absorption while active. Unavailable eitr and adrenaline are hidden by default. Three vertically aligned food slots at the lower left show native item icons, native blinking and timers, and a duration track. Modded additional food slots are displayed if present.
+Version **1.0.0** is the first public release.
 
-Settings: enable player HUD, show unused resources, show barrier, avoid ValheimInventory bottom quick slots, width per 200 points (300), primary bar height (36, range 24–48; other rows and power scale together), horizontal offset (0), bottom offset (16); food icon size (64), left (20) and bottom (16) offsets. Values are logical UI units, scaled with ModCore. Existing saved slider values are retained. The replacement keeps native presentation masked through temporarily hidden HUD states (including loading/portals) and restores vanilla when disabled or genuinely unavailable. The status effect HUD is controlled independently; the minimap is unchanged. Disable ValHUD and BubbleBar for testing the full replacement. No changes to damage, shield recasts, food, resources or boss powers. Resource glyphs: [Lucide](https://lucide.dev/) (see THIRD_PARTY_NOTICES.md).
+![ValheimHUD player resources, food, power and status effects in the Black Forest](https://raw.githubusercontent.com/asboldyrev/ValheimHUD/release/1.0.0/docs/screenshots/overview.webp)
 
-## Status effects (0.3.0)
+Screenshots show ValheimHUD alongside optional [ValheimInventory](https://github.com/asboldyrev/ValheimInventory) (quick slots) and [ValheimNavigation](https://github.com/asboldyrev/ValheimNavigation) (compass and minimap markers). Those features are provided by the respective mods, not ValheimHUD.
 
-The native HUD-filtered status effects move to a compact, centered panel below the compass (adjustable offsets). Native effect icons, their remaining times or native counters, and a thin duration bar for known finite timers. Green borders identify known positive effects, red identifies known harmful effects (separate rows), and gold indicates neutral/unknown effects rather than guessing. The separate debuff rows setting can instead mix every effect into the same wrapping grid while retaining colors. No persistent names or invented timer for indefinite effects. Cards use the shared Core theme and logical scale. Rows wrap and center independently; if the full list cannot fit, vanilla stays visible instead of dropping effects. Settings: enable, icon size (64), spacing (4), maximum columns (8), horizontal offset (0) and top offset (88). Summon cards automatically use the freed area and move below the custom effects only if the two panels would collide. Disabling the panel restores the vanilla effects. No gameplay changes.
+## Features
 
-## Control hints (0.4.0)
+### Player HUD
 
-The native contextual `KeyHints` rows keep the game's current labels, bindings and controller glyphs. By default they use Core-themed keycaps, text and a compact backplate, and move to free screen space around player meters, food, summons, effects, enemy cards and inventory panels. The Control hints settings allow disabling the hints altogether or restoring their native style, and adjusting the themed row's proportional scale (50–100%, default 65%). No input bindings or game visibility/context checks are changed. If the screen has no free space the original position remains available as a fallback.
+- Centered health, stamina, eitr and adrenaline meters with resource icons and current values. Track widths reflect maximum capacity on a shared scale.
+- Large Forsaken power icon with cooldown and grayscale appearance while recovering.
+- Thin blue magic barrier meter when absorption is available.
+- Vertical food column with native icons, remaining duration and progress.
+- Adjustable meter height, capacity scale, position and food icon size. Optionally show unavailable eitr/adrenaline and avoid ValheimInventory quick slots.
 
-## Enemy HUD (0.4.0)
+![Active blue magic barrier above the resource bars, together with individual shielded summons](https://raw.githubusercontent.com/asboldyrev/ValheimHUD/release/1.0.0/docs/screenshots/barrier.webp)
 
-Replaces only hostile creatures' currently visible native EnemyHud bars (including bosses); no extra creature scan or visibility changes. Native names, level stars, current/max health, optional magic barrier, and compact rows of damage-type Lucide icons with optional explicit damage factors (enabled by default). Turning factors off uses compact square icon-only tiles while retaining the same colors. Green = weakness, amber = resistance, red = strong resistance, gray = zero damage; ordinary ×1 is hidden by default. The profile is read from the creature's current locally available body resistances, not calculated final attack damage or hit-specific weak spots. Native status effect icons, remaining time and duration bars appear when the client can read them. Remote status effects/barrier values may be absent; no invented values. Players and tamed/allied creatures retain vanilla. The enemy module can be disabled or independently show/hide level, numbers, barrier, resistances, normal types and effects. Optional details-only-on-target mode; the default shows details on all native visible enemies. Width (240) and vertical offset (0) are configurable; boss cards are wider. Vanilla returns if the adapter cannot safely render. Disable other enemy HUD replacement mods when testing.
+### Summon HUD
 
-## Summon HUD (0.1.1)
+Track your own Dead Raiser skeletons and Spirit Caller animal spirits in two compact rows beside the minimap.
 
-A compact passive panel to the left of the minimap. While using the vanilla status-effect HUD, it is positioned immediately below the visible effects. The first row shows your Dead Raiser skeletons; the second shows your Spirit Caller animal spirits (wolf, boar, moose, bear). Empty rows collapse. Each creature has a separate icon and color-coded health bar within the opaque icon plate; optionally a thin blue barrier bar or frame. No grouping, text labels, or artificial summon cap. The icons use native trophy sprites at runtime, with a letter fallback if unavailable. The panel hides when empty or the small minimap is unavailable.
+- Individual creature icons and color-coded health bars; empty rows collapse.
+- Magic shield as a thin bar, frame, or hidden indicator.
+- Configurable icon size, spacing and position, with automatic placement to avoid the status-effect HUD.
+- No artificial summon cap. Only locally observed, loaded summons can be tracked.
 
-English, Russian and German live settings: Escape → Mod settings → ValheimHUD. Icon size (default 64, range 20–96), spacing (default 4), horizontal offset (0), vertical offset (-64), placement, shield indicator (bar/frame/off), enabled state. Existing saved settings are retained. Auto placement uses native status effects when the custom panel is inactive, or the freed top area when it is active. No gameplay, AI, save or server changes.
+![Individual health cards for skeletons and animal spirits beside the minimap](https://raw.githubusercontent.com/asboldyrev/ValheimHUD/release/1.0.0/docs/screenshots/summons.webp)
 
-## Install / test
+### Player status effects
 
-Requires BepInExPack Valheim 5.4.2360 and ValheimModCore 0.2.4 or compatible newer. Install the experimental DLL in BepInEx/plugins, or import the inner Thunderstore ZIP using your mod manager. Only the player using it needs the mod. This release is for testing; see [test plan](docs/test-plan.md) for limitations and in-game checks.
+- Native effect icons, remaining time or native counters, and progress bars for known finite timers.
+- Green borders for known positive effects, red for known harmful effects, and gold for neutral/unknown effects.
+- Separate debuff rows or a single mixed wrapping grid, with configurable icon size, spacing, column count and offsets.
 
-See [development notes](docs/DEVELOPMENT.md). MIT.
+![Potion buffs and separate wet and poison debuffs with timers; enemy card displaying icon-only resistances](https://raw.githubusercontent.com/asboldyrev/ValheimHUD/release/1.0.0/docs/screenshots/status-effects.webp)
+
+### Enemy HUD
+
+Replaces the presentation of **hostile creatures already visible through the game's native enemy HUD**, including bosses. Tamed and allied creatures and players retain their native displays.
+
+- Localized name, level stars, current/max health and optional magic barrier.
+- Recognizable damage-type icons with optional numerical multipliers. Normal damage types are hidden by default.
+- Green = weakness, amber = resistance, red = strong resistance, gray = zero damage.
+- Locally available active effects with native icons and timers.
+- Independently configurable details, card width and offset; optional details-only-on-target mode.
+
+**With damage multipliers**
+
+![Skeleton card with colored weaknesses, resistances and numerical damage multipliers](https://raw.githubusercontent.com/asboldyrev/ValheimHUD/release/1.0.0/docs/screenshots/enemy-multipliers.webp)
+
+**Icon-only mode**
+
+![Enemy card with colored damage-type icons and an active burning effect](https://raw.githubusercontent.com/asboldyrev/ValheimHUD/release/1.0.0/docs/screenshots/enemy-icons.webp)
+
+Damage modifiers describe the creature's locally available body resistances, not final attack damage or hit-specific weak spots. Some remote effects or barrier values may be unavailable.
+
+### Control hints
+
+Native contextual hints use matching Core-themed keycaps and compact panels. The mod preserves the game's current labels, bindings, controller glyphs and context selection.
+
+- Toggle hints completely, restore the vanilla style, or adjust the custom scale (50–100%, default 65%).
+- Collision-aware placement around available HUD and inventory panels; native position is a fallback when free space is unavailable.
+
+## Settings
+
+Open **Escape → Mod settings → ValheimHUD**. Settings apply immediately and the menu supports English, Russian and German.
+
+Separate sections control summons, player HUD, food, status effects, enemies and control hints. Modules can be independently disabled; where supported, disabling a replacement restores the corresponding native display.
+
+![Player HUD configuration in ValheimModCore's in-game settings menu](https://raw.githubusercontent.com/asboldyrev/ValheimHUD/release/1.0.0/docs/screenshots/settings-player.webp)
+
+More configuration screenshots: [Summons](https://raw.githubusercontent.com/asboldyrev/ValheimHUD/release/1.0.0/docs/screenshots/settings-summons.webp) · [Food column](https://raw.githubusercontent.com/asboldyrev/ValheimHUD/release/1.0.0/docs/screenshots/settings-food.webp) · [Status effects](https://raw.githubusercontent.com/asboldyrev/ValheimHUD/release/1.0.0/docs/screenshots/settings-effects.webp) · [Enemy HUD](https://raw.githubusercontent.com/asboldyrev/ValheimHUD/release/1.0.0/docs/screenshots/settings-enemies.webp) · [Control hints](https://raw.githubusercontent.com/asboldyrev/ValheimHUD/release/1.0.0/docs/screenshots/settings-controls.webp).
+
+[Full screenshot gallery](https://github.com/asboldyrev/ValheimHUD/blob/release/1.0.0/docs/screenshots/README.md)
+
+## Installation and compatibility
+
+- Install with your Thunderstore-compatible mod manager, or copy the DLL to `BepInEx/plugins` with its dependencies installed.
+- Requires BepInExPack Valheim **5.4.2360** and ValheimModCore **0.2.4** (or compatible newer versions).
+- Client-only: only players who want the HUD need to install it. No server installation is required.
+- Compatible with the optional ValheimInventory and ValheimNavigation integration described above. Avoid running overlapping HUD replacements (e.g. ValHUD, BubbleBar or WiresEnemyHUD) at the same time unless their overlapping features are disabled.
+- The replacement observes game data and does not change damage, resource consumption, food, summons, AI, world saves or multiplayer state. Native presentation is retained or restored when a replacement is unavailable.
+
+## Source and credits
+
+[GitHub repository](https://github.com/asboldyrev/ValheimHUD) · [Changelog](https://github.com/asboldyrev/ValheimHUD/blob/release/1.0.0/CHANGELOG.md) · [MIT license](https://github.com/asboldyrev/ValheimHUD/blob/release/1.0.0/LICENSE).
+
+Damage-type and resource glyphs use [Lucide](https://lucide.dev/). See [third-party notices](https://github.com/asboldyrev/ValheimHUD/blob/release/1.0.0/THIRD_PARTY_NOTICES.md). In-game item, creature and status-effect sprites are referenced at runtime.

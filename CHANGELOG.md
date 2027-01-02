@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.0 — first public release
+
+- Centered player resource meters, Forsaken power cooldown, magic barrier and vertical food column.
+- Individual summon cards with health and configurable magic shield indicator.
+- Player status effect cards with timers, duration bars and optional separate debuff rows.
+- Hostile enemy cards with health, stars, damage weaknesses/resistances, optional multipliers, and locally available active effects.
+- Compact themed contextual control hints, configurable scale and an option to hide them.
+- Independent live settings via ValheimModCore, optional ValheimInventory / ValheimNavigation integration, and native presentation fallback.
+- English release documentation and screenshots. Requires ValheimModCore 0.2.4.
+- Promotes the in-game-tested experimental 0.4.0 build; no gameplay or HUD behavior changes.
+
 ## 0.4.0 — experimental
 - Native control hints use Core styling and collision-aware placement; show/hide and vanilla-style toggles and independently adjustable scale (default 65%), preserving native labels, key bindings, controller symbols and context selection.
 - Independent hostile creature HUD at native visible EnemyHud anchors: localized name, stars, current/max health, known magic barrier, explicit damage-type icons with resistance multipliers and locally available status effects. Neutral damage hidden by default; optional details-only-on-target and per-block settings.
