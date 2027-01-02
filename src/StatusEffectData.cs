@@ -26,14 +26,18 @@ namespace ValheimHUD
             internal string Footer;
         }
         internal void Clear(){native.Clear();Entries.Clear();}
-        internal bool Read(Player player)
+        internal bool Read(Character character,bool allVisibleIcons=false)
         {
             Clear();
-            var manager=player.GetSEMan();
+            var manager=character.GetSEMan();
             if(manager==null)return false;
             // Use the game's HUD-filtered list, not every effect in SEMan.
             // If that contract is unavailable, leave vanilla visible.
-            if(Fill!=null)Fill.Invoke(manager,new object[]{native});
+            if(allVisibleIcons)
+            {
+                foreach(var effect in manager.GetStatusEffects())if(effect!=null&&effect.m_icon!=null)native.Add(effect);
+            }
+            else if(Fill!=null)Fill.Invoke(manager,new object[]{native});
             else if(Get!=null&&Get.Invoke(manager,null) is IEnumerable<StatusEffect> effects)native.AddRange(effects);
             else return false;
             foreach(var effect in native)

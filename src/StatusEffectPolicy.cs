@@ -6,7 +6,7 @@ namespace ValheimHUD
     internal enum EffectTone { Neutral, Beneficial, Harmful }
     internal static class StatusEffectPolicy
     {
-        internal const int DefaultSize=56, MinSize=32, MaxSize=96, DefaultGap=4, DefaultColumns=8;
+        internal const int DefaultSize=64, MinSize=32, MaxSize=96, DefaultGap=4, DefaultColumns=8;
         internal const int DefaultX=0, DefaultY=88, MinRenderSize=24;
         private static readonly HashSet<string> Harmful=new HashSet<string>(StringComparer.Ordinal)
         {
@@ -42,6 +42,7 @@ namespace ValheimHUD
             return EffectTone.Neutral;
         }
         internal static bool IsHarmful(EffectTone tone)=>tone==EffectTone.Harmful;
+        internal static bool SeparateRow(EffectTone tone,bool separate)=>separate&&IsHarmful(tone);
     }
 
     internal readonly struct EffectTiming

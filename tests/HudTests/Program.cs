@@ -201,6 +201,43 @@ static class Program
         Check(SummonPolicy.AvoidTop(100,300,200,50,400,500,150,220,6)==200,"no horizontal collision");
         Check(SummonPolicy.AvoidTop(100,300,200,50,180,240,100,140,6)==200,"no vertical collision");
         Check(SummonPolicy.AvoidTop(100,300,200,50,180,240,170,220,6)==164,"summons below relocated effects only when needed");
+        Check(StatusEffectPolicy.DefaultSize==64,"updated effect size");
+        Check(StatusEffectPolicy.SeparateRow(EffectTone.Harmful,true)&&!StatusEffectPolicy.SeparateRow(EffectTone.Harmful,false),"separate or combined debuffs");
+        Check(!StatusEffectPolicy.SeparateRow(EffectTone.Beneficial,true),"beneficial stays in first group");
+        var combined=new EffectGridLayout(10,0,8,64,4,800,400);
+        var separate=new EffectGridLayout(9,1,8,64,4,800,400);
+        Check(combined.Fits&&combined.FirstRows==2&&combined.SecondRows==0,"combined effects wrap normally");
+        Check(separate.Fits&&separate.FirstRows==2&&separate.SecondRows==1,"separate debuffs start their own rows");
+        foreach(var pair in new[]{("Normal",1f),("SlightlyResistant",.75f),("Resistant",.5f),
+            ("VeryResistant",.25f),("SlightlyWeak",1.25f),("Weak",1.5f),("VeryWeak",2f),("Immune",0f),("Ignore",0f)})
+            Check(EnemyHudPolicy.TryMultiplier(pair.Item1,out var value)&&value==pair.Item2,"damage factor "+pair.Item1);
+        Check(!EnemyHudPolicy.TryMultiplier("UnknownModded",out _),"unknown not invented");
+        Check(EnemyHudPolicy.Multiplier(.25f)=="×0.25"&&EnemyHudPolicy.Multiplier(2)=="×2","unambiguous multipliers");
+        Check(EnemyHudPolicy.Tone(0)==EnemyResistanceTone.Immune&&EnemyHudPolicy.Tone(.25f)==EnemyResistanceTone.VeryResistant&&
+            EnemyHudPolicy.Tone(.75f)==EnemyResistanceTone.Resistant&&EnemyHudPolicy.Tone(1)==EnemyResistanceTone.Neutral&&
+            EnemyHudPolicy.Tone(1.25f)==EnemyResistanceTone.Weak,"damage colors");
+        Check(!EnemyHudPolicy.Include(1,false)&&EnemyHudPolicy.Include(1,true)&&EnemyHudPolicy.Include(0,false),"neutral toggle");
+        Check(EnemyHudPolicy.Stars(1)==""&&EnemyHudPolicy.Stars(2)=="★"&&EnemyHudPolicy.Stars(3)=="★★"&&EnemyHudPolicy.Stars(8)=="★×7","levels");
+        Check(EnemyHudPolicy.Health(new MeterValue(75,100))=="75 / 100","enemy exact health display");
+        Check(!EnemyHudPolicy.Details(true,false,false,2)&&EnemyHudPolicy.Details(true,true,false,2)&&
+            EnemyHudPolicy.Details(true,false,true,2)&&EnemyHudPolicy.Details(true,false,false,1)&&EnemyHudPolicy.Details(false,false,false,3),"details scope");
+        foreach(int width in new[]{160,240,400})
+        foreach(bool boss in new[]{false,true})
+        foreach(bool shield in new[]{false,true})
+        foreach(int mods in new[]{0,1,4,8})
+        foreach(int activeEffects in new[]{0,1,5,12,40})
+        {
+            var e=new EnemyCardLayout(width,800,boss,shield,mods,activeEffects);
+            Check(e.Width<=800&&e.Height>0,"enemy card bounds");
+            for(int i=0;i<mods;i++)
+                Check(e.ModX(i,mods)>=EnemyCardLayout.Pad-.001f&&e.ModX(i,mods)+EnemyCardLayout.ModifierWidth<=e.Width-EnemyCardLayout.Pad+.001f&&
+                    e.ModY(i)+EnemyCardLayout.ModifierHeight<=e.Height-EnemyCardLayout.Pad+.001f,"damage tile inside");
+            for(int i=0;i<activeEffects;i++)
+                Check(e.EffectX(i,activeEffects)>=EnemyCardLayout.Pad-.001f&&e.EffectX(i,activeEffects)+EnemyCardLayout.EffectSize<=e.Width-EnemyCardLayout.Pad+.001f&&
+                    e.EffectTop(i)+EnemyCardLayout.EffectSize<=e.Height-EnemyCardLayout.Pad+.001f,"effect tile inside");
+            if(mods>0&&activeEffects>0)
+                Check(e.EffectTop(0)>=e.ModY(mods-1)+EnemyCardLayout.ModifierHeight+EnemyCardLayout.Gap,"separate blocks");
+        }
         Console.WriteLine("Passed "+checks+" HUD policy checks.");
     }
 }

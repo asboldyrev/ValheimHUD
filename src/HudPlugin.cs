@@ -12,10 +12,11 @@ namespace ValheimHUD
     public sealed class HudPlugin : BaseUnityPlugin
     {
         public const string Guid = "asboldyrev.valheim.hud";
-        public const string Version = "0.3.0";
+        public const string Version = "0.4.0";
         private ModRegistration registration;
         private PlayerHudModule playerHud;
         private StatusEffectModule effects;
+        private EnemyHudModule enemies;
         private ConfigEntry<bool> show;
         private ConfigEntry<int> size,gap,x,y;
         private ConfigEntry<ShieldDisplay> shield;
@@ -56,7 +57,8 @@ namespace ValheimHUD
                     L("Top (buff area)","Сверху (место эффектов)","Oben (Effektbereich)"));
             playerHud = new PlayerHudModule(Config, registration, m=>Logger.LogInfo(m), m=>Logger.LogWarning(m));
             effects = new StatusEffectModule(Config, registration, m=>Logger.LogInfo(m), m=>Logger.LogWarning(m));
-            Logger.LogInfo("ValheimHUD "+Version+": client-only player, status effect and summon HUD.");
+            enemies = new EnemyHudModule(Config, registration, ()=>effects?.Bounds, m=>Logger.LogInfo(m), m=>Logger.LogWarning(m));
+            Logger.LogInfo("ValheimHUD "+Version+": client-only player, effects, enemy and summon HUD.");
         }
         private ConfigEntry<int> Range(string label,int def,int min,int max) => Config.Bind("Summons",label,def,
             new ConfigDescription(label,new AcceptableValueRange<int>(min,max)));
@@ -68,6 +70,7 @@ namespace ValheimHUD
                 var player = Player.m_localPlayer;
                 playerHud?.Tick(player);
                 effects?.Tick(player);
+                enemies?.Tick(player);
                 if (player != lastPlayer)
                 {
                     Reset();
@@ -97,7 +100,7 @@ namespace ValheimHUD
         {
             tracker.Clear(); states = Array.Empty<SummonState>(); nextScan = 0; view.Reset();
         }
-        private void OnDisable() { effects?.Reset(); playerHud?.Reset(); Reset(); }
-        private void OnDestroy() { effects?.Dispose(); playerHud?.Dispose(); registration?.Dispose(); view.Dispose(); tracker.Clear(); }
+        private void OnDisable() { enemies?.Suspend(); effects?.Reset(); playerHud?.Reset(); Reset(); }
+        private void OnDestroy() { enemies?.Dispose(); effects?.Dispose(); playerHud?.Dispose(); registration?.Dispose(); view.Dispose(); tracker.Clear(); }
     }
 }

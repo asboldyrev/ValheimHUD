@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0 — experimental
+- Independent hostile creature HUD at native visible EnemyHud anchors: localized name, stars, current/max health, known magic barrier, explicit damage-type icons with resistance multipliers and locally available status effects. Neutral damage hidden by default; optional details-only-on-target and per-block settings.
+- Reversible presentation masking; no extra target scan, player/tame/allied changes or gameplay modifications. Restore native on disable, failure, loading or disappearing native bar.
+- Status effects: default icon size 64; toggle separate debuff rows vs one mixed grid, preserving colors. Saved settings are retained.
+
 ## 0.3.0 — experimental
 - Compact player status effect cards with native icons, native time/counter text and finite duration bars. Centered below the compass with separate harmful rows, conservative classification and adjustable size, gap, columns and offsets.
 - Reversible native effect presentation suppression with vanilla fallback. Summon placement automatically adapts to the freed region and avoids actual custom panel collisions.

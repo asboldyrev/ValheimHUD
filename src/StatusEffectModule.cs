@@ -11,7 +11,7 @@ namespace ValheimHUD
         private readonly StatusEffectData data=new StatusEffectData();
         private readonly StatusEffectView view=new StatusEffectView();
         private readonly HudAnchor anchor=new HudAnchor();
-        private readonly ConfigEntry<bool> enabled;
+        private readonly ConfigEntry<bool> enabled,separateDebuffs;
         private readonly ConfigEntry<int> size,gap,columns,x,y;
         private readonly Action<string> warn,info;
         private readonly bool conflictingHud;
@@ -26,6 +26,7 @@ namespace ValheimHUD
         {
             this.info=info;this.warn=warn;
             enabled=config.Bind("Status effects","Enabled",true);
+            separateDebuffs=config.Bind("Status effects","Separate debuff rows",true);
             size=Range(config,"Icon size",StatusEffectPolicy.DefaultSize,StatusEffectPolicy.MinSize,StatusEffectPolicy.MaxSize);
             gap=Range(config,"Spacing",StatusEffectPolicy.DefaultGap,1,12);
             columns=Range(config,"Icons per row",StatusEffectPolicy.DefaultColumns,1,16);
@@ -33,6 +34,7 @@ namespace ValheimHUD
             y=Range(config,"Top offset",StatusEffectPolicy.DefaultY,4,500);
             var section=registration.AddSection(()=>L("Status effects","Эффекты персонажа","Statuseffekte"));
             section.AddToggle(enabled,()=>L("Custom status effects","Новая панель эффектов","Eigene Statuseffekte"));
+            section.AddToggle(separateDebuffs,()=>L("Separate debuff rows","Дебафы в отдельных рядах","Debuffs in eigenen Reihen"));
             section.AddSlider(size,()=>L("Icon size","Размер иконок","Symbolgröße"),StatusEffectPolicy.MinSize,StatusEffectPolicy.MaxSize);
             section.AddSlider(gap,()=>L("Spacing","Расстояние между иконками","Symbolabstand"),1,12);
             section.AddSlider(columns,()=>L("Icons per row","Иконок в ряду","Symbole pro Reihe"),1,16);
@@ -70,7 +72,7 @@ namespace ValheimHUD
                     if(!native.Resolve(hud)||!data.Read(player))
                     {Fallback("native status effect data or container unavailable");nextRead=now+1;return;}
                     Rect? map=anchor.TryGet(false,out var bounds,out _)?(Rect?)bounds:null;
-                    if(!view.Render(data.Entries,size.Value,gap.Value,columns.Value,x.Value,y.Value,map))
+                    if(!view.Render(data.Entries,size.Value,gap.Value,columns.Value,x.Value,y.Value,map,separateDebuffs.Value))
                     {Fallback("not enough screen space");nextRead=now+.25f;return;}
                     if(!native.Hide()){Fallback("native status effect mask unavailable");return;}
                     if(!Active)info("Status effect HUD replacement active.");

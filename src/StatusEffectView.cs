@@ -30,7 +30,7 @@ namespace ValheimHUD
             canvas=new UiCanvas("ValheimHUD effects",UiLayers.Hud,false);
             root=Ui.Node(canvas.Root,"Status effects");
         }
-        internal bool Render(List<StatusEffectData.Entry> entries,int size,int gap,int columns,int x,int y,Rect? map)
+        internal bool Render(List<StatusEffectData.Entry> entries,int size,int gap,int columns,int x,int y,Rect? map,bool separateDebuffs)
         {
             if(entries.Count==0){Hide();return true;}
             Ensure();
@@ -42,7 +42,7 @@ namespace ValheimHUD
             // cover the minimap. Wrap or shrink only when actually required.
             float available=Mathf.Min(right-4,sw*.60f);
             int first=0,second=0;
-            foreach(var entry in entries)if(StatusEffectPolicy.IsHarmful(entry.Tone))second++;else first++;
+            foreach(var entry in entries)if(StatusEffectPolicy.SeparateRow(entry.Tone,separateDebuffs))second++;else first++;
             var layout=new EffectGridLayout(first,second,columns,size,gap,available,Mathf.Min(top-4,sh*.45f));
             if(!layout.Fits){Hide();return false;}
             float center=Mathf.Clamp(sw*.5f+x,4+layout.Width*.5f,right-layout.Width*.5f);
@@ -51,7 +51,7 @@ namespace ValheimHUD
             int a=0,b=0,i=0;
             foreach(var entry in entries)
             {
-                bool bad=StatusEffectPolicy.IsHarmful(entry.Tone);
+                bool bad=StatusEffectPolicy.SeparateRow(entry.Tone,separateDebuffs);
                 int index=bad?b++:a++;
                 var tile=tiles[i++];
                 tile.Root.gameObject.SetActive(true);

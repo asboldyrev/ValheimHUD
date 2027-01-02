@@ -1,6 +1,6 @@
 # Third-party notices
 
-ValheimHUD includes Lucide resource glyphs (heart, zap, sparkles, flame and shield), rasterized from the SVGs in `assets/lucide`, https://github.com/lucide-icons/lucide. Their original license follows.
+ValheimHUD includes Lucide resource glyphs (heart, zap, sparkles, flame, shield, sword, hammer, bow-arrow, snowflake, skull and ghost), rasterized from the SVGs in `assets/lucide`, https://github.com/lucide-icons/lucide. Their original license follows.
 
 ISC License
 
