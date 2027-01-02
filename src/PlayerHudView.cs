@@ -363,6 +363,18 @@ namespace ValheimHUD
             DrawFood(data,count,size);
             canvas.Visible(true);return true;
         }
+        internal void CollectHintBounds(List<Rect> bounds)
+        {
+            if(canvas==null||!canvas.Root.gameObject.activeInHierarchy)return;
+            if(HintScreenBounds.Try(foodRoot,out var food))bounds.Add(food);
+            if(HintScreenBounds.Try(power,out var boss))bounds.Add(boss);
+            foreach(var meter in new[]{health,stamina,eitr,adrenaline,shield})
+            {
+                if(meter==null)continue;
+                if(HintScreenBounds.Try(meter.Root,out var bar))bounds.Add(bar);
+                if(HintScreenBounds.Try(meter.IconPlate,out var icon))bounds.Add(icon);
+            }
+        }
         public void Dispose()
         {
             canvas?.Dispose();canvas=null;vitals=null;foodRoot=null;power=null;foods.Clear();numberProbe=null;icons.Dispose();guardianArt.Dispose();

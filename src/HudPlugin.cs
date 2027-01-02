@@ -17,6 +17,7 @@ namespace ValheimHUD
         private PlayerHudModule playerHud;
         private StatusEffectModule effects;
         private EnemyHudModule enemies;
+        private KeyHintModule keyHints;
         private ConfigEntry<bool> show;
         private ConfigEntry<int> size,gap,x,y;
         private ConfigEntry<ShieldDisplay> shield;
@@ -58,7 +59,8 @@ namespace ValheimHUD
             playerHud = new PlayerHudModule(Config, registration, m=>Logger.LogInfo(m), m=>Logger.LogWarning(m));
             effects = new StatusEffectModule(Config, registration, m=>Logger.LogInfo(m), m=>Logger.LogWarning(m));
             enemies = new EnemyHudModule(Config, registration, ()=>effects?.Bounds, m=>Logger.LogInfo(m), m=>Logger.LogWarning(m));
-            Logger.LogInfo("ValheimHUD "+Version+": client-only player, effects, enemy and summon HUD.");
+            keyHints = new KeyHintModule(Config, registration, CollectHintBounds, m=>Logger.LogInfo(m), m=>Logger.LogWarning(m));
+            Logger.LogInfo("ValheimHUD "+Version+": client-only player, effects, enemy, summon HUD and control hints.");
         }
         private ConfigEntry<int> Range(string label,int def,int min,int max) => Config.Bind("Summons",label,def,
             new ConfigDescription(label,new AcceptableValueRange<int>(min,max)));
@@ -71,6 +73,7 @@ namespace ValheimHUD
                 playerHud?.Tick(player);
                 effects?.Tick(player);
                 enemies?.Tick(player);
+                keyHints?.Tick(player);
                 if (player != lastPlayer)
                 {
                     Reset();
@@ -96,11 +99,18 @@ namespace ValheimHUD
                 if (!warned) { warned = true; Logger.LogWarning("Summon HUD unavailable: "+e); }
             }
         }
+        private void CollectHintBounds(List<Rect> bounds)
+        {
+            playerHud?.CollectHintBounds(bounds);
+            if(effects?.Bounds is Rect effectBounds)bounds.Add(effectBounds);
+            view.CollectHintBounds(bounds);
+            enemies?.CollectHintBounds(bounds);
+        }
         private void Reset()
         {
             tracker.Clear(); states = Array.Empty<SummonState>(); nextScan = 0; view.Reset();
         }
-        private void OnDisable() { enemies?.Suspend(); effects?.Reset(); playerHud?.Reset(); Reset(); }
-        private void OnDestroy() { enemies?.Dispose(); effects?.Dispose(); playerHud?.Dispose(); registration?.Dispose(); view.Dispose(); tracker.Clear(); }
+        private void OnDisable() { keyHints?.Suspend(); enemies?.Suspend(); effects?.Reset(); playerHud?.Reset(); Reset(); }
+        private void OnDestroy() { keyHints?.Dispose(); enemies?.Dispose(); effects?.Dispose(); playerHud?.Dispose(); registration?.Dispose(); view.Dispose(); tracker.Clear(); }
     }
 }

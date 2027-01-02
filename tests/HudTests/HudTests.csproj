@@ -8,5 +8,6 @@
     <Compile Include="../../src/PlayerHudPolicy.cs" Link="PlayerHudPolicy.cs" />
     <Compile Include="../../src/StatusEffectPolicy.cs" Link="StatusEffectPolicy.cs" />
     <Compile Include="../../src/EnemyHudPolicy.cs" Link="EnemyHudPolicy.cs" />
+    <Compile Include="../../src/HintDockPolicy.cs" Link="HintDockPolicy.cs" />
   </ItemGroup>
 </Project>

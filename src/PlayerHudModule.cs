@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using BepInEx.Configuration;
 using UnityEngine;
 using ValheimModCore;
@@ -123,6 +124,12 @@ namespace ValheimHUD
         private void Suspend()
         {
             view.Hide();native.Restore();active=false;temporarilyHidden=false;
+        }
+        internal void CollectHintBounds(List<Rect> bounds)
+        {
+            view.CollectHintBounds(bounds);
+            var hud=Hud.instance;
+            if(hud!=null&&native.TryQuickSlotBounds(hud,out var quick))bounds.Add(quick);
         }
         internal void Reset()
         {

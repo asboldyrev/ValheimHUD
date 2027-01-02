@@ -183,6 +183,10 @@ namespace ValheimHUD
             rect.anchorMin = Vector2.zero; rect.anchorMax = new Vector2(fraction,1);
             rect.offsetMin = rect.offsetMax = Vector2.zero;
         }
+        internal void CollectHintBounds(List<Rect> bounds)
+        {
+            if(HintScreenBounds.Try(root,out var rect))bounds.Add(rect);
+        }
         public void Dispose()
         {
             Reset(); canvas?.Dispose(); canvas = null; root = null;

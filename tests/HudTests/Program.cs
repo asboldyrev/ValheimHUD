@@ -244,6 +244,26 @@ static class Program
         var withNumbers=new EnemyCardLayout(240,800,false,false,8,1,true);
         Check(iconOnly.ModRows==1&&withNumbers.ModRows>1&&iconOnly.Height<withNumbers.Height,"compact icon-only layout reduces card height");
         Check(iconOnly.EffectY<withNumbers.EffectY,"effects move up after hiding coefficients");
+        var hintObstacles=new[]{new HintRect(450,10,1020,110),new HintRect(12,10,68,205),new HintRect(170,10,360,144)};
+        Check(HintDockPolicy.TryDock(new HintRect(1500,20,390,36),1920,1080,6,6,hintObstacles,out var h1)&&
+            h1.X==1500&&h1.Y==20,"free native combat hints keep position");
+        Check(HintDockPolicy.TryDock(new HintRect(100,20,1720,38),1920,1080,6,6,hintObstacles,out var h2)&&
+            h2.Y>=126&&h2.W==1720,"wide inventory hints relocate");
+        Check(HintDockPolicy.TryDock(new HintRect(1300,20,500,40),1920,1080,6,6,hintObstacles,out var h3)&&
+            h3.Y>=126,"combat hints seek free lane");
+        Check(HintDockPolicy.FitScale(2400,40,1920,1080,6)<1&&HintDockPolicy.FitScale(500,40,1920,1080,6)==1,"fit hint width");
+        Check(!HintDockPolicy.TryDock(new HintRect(0,0,500,40),400,300,6,6,Array.Empty<HintRect>(),out _),"oversize strip rejected");
+        foreach(float sw in new[]{800f,1280f,1920f,2560f})
+        foreach(float w in new[]{160f,300f,500f,760f})
+        foreach(float x in new[]{0f,18f,450f,1900f})
+        {
+            var gaps=new[]{new HintRect(sw*.25f,12,sw*.5f,100),new HintRect(8,12,80,150)};
+            if(HintDockPolicy.TryDock(new HintRect(x,12,w,36),sw,1080,6,6,gaps,out var placed))
+            {
+                Check(placed.X>=6&&placed.Right<=sw-6&&placed.Y>=6&&placed.Top<=1074,"hint inside screen");
+                foreach(var o in gaps)Check(!placed.Overlaps(o,6),"hints avoid obstacles");
+            }
+        }
         Console.WriteLine("Passed "+checks+" HUD policy checks.");
     }
 }

@@ -170,6 +170,11 @@ namespace ValheimHUD
             foreach(var item in cards){item.Value.Mask.Dispose();view.Remove(item.Value.Card);}
             cards.Clear();active.Clear();candidates.Clear();removed.Clear();view.Visible(false);
         }
+        internal void CollectHintBounds(List<Rect> bounds)
+        {
+            foreach(var entry in cards.Values)
+                if(HintScreenBounds.Try(entry.Card.Root,out var rect))bounds.Add(rect);
+        }
         internal void Suspend(){running=false;Reset();}
         public void Dispose()
         {
