@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 — experimental
+- Compact player status effect cards with native icons, native time/counter text and finite duration bars. Centered below the compass with separate harmful rows, conservative classification and adjustable size, gap, columns and offsets.
+- Reversible native effect presentation suppression with vanilla fallback. Summon placement automatically adapts to the freed region and avoids actual custom panel collisions.
+- Independent modules and shared Core UI; no mechanics, server, resource bar, or food changes. Continue requiring Core 0.2.4.
+
 ## 0.2.6 — experimental
 - Fix startup regression in 0.2.5: restore the minimum BepInEx dependency on ValheimModCore 0.2.4, matching the package manifest and pinned build reference. The incorrect 0.2.5 dependency caused BepInEx to skip loading ValheimHUD when Core 0.2.4 was installed.
 - Validate plugin, project and manifest versions plus Core dependency consistency in CI before compiling and publishing artifacts. Preserve icons-only resource HUD from 0.2.5 and all settings.

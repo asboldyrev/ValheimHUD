@@ -33,7 +33,7 @@ namespace ValheimHUD
             icons.Clear(); active.Clear(); removed.Clear(); sprites.Clear(); database = null;
         }
         internal void Render(IReadOnlyList<SummonState> states, Rect map, float? buffBottom,
-            bool useVanilla, int size, int gap, int offsetX, int offsetY, ShieldDisplay shieldMode)
+            bool useVanilla, int size, int gap, int offsetX, int offsetY, ShieldDisplay shieldMode, Rect? customEffects)
         {
             if (states.Count == 0) { Reset(); return; }
             if (canvas == null)
@@ -59,6 +59,12 @@ namespace ValheimHUD
             float rowHeight = layout.Height;
             int rows = skeletons > 0 && spirits > 0 ? 2 : 1;
             float totalHeight = rows * rowHeight + (rows-1) * gap;
+            if(customEffects.HasValue)
+            {
+                var e=customEffects.Value;
+                top=SummonPolicy.AvoidTop(right-SummonPolicy.RowWidth(maxCount,actualSize,gap),right,top,totalHeight,
+                    e.xMin/factor,e.xMax/factor,e.yMin/factor,e.yMax/factor,6);
+            }
             if (top < totalHeight + 2) { Hide(); return; }
 
             Ui.Place(root, Vector2.zero, new Vector2(1,1), right, top,

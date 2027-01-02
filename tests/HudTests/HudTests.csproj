@@ -6,5 +6,6 @@
   <ItemGroup>
     <Compile Include="../../src/SummonPolicy.cs" Link="SummonPolicy.cs" />
     <Compile Include="../../src/PlayerHudPolicy.cs" Link="PlayerHudPolicy.cs" />
+    <Compile Include="../../src/StatusEffectPolicy.cs" Link="StatusEffectPolicy.cs" />
   </ItemGroup>
 </Project>

@@ -44,3 +44,7 @@ Remove the resource name mode, registration, label probe, title objects, slots a
 ## 0.2.6
 
 The HUD version and minimum Core version are independent. In 0.2.5 a broad version replacement accidentally changed the BepInEx Core requirement without changing the manifest or pinned Core revision. CI now runs `python3 tests/check_metadata.py --core-root _core` to verify version metadata and the pinned dependency before compiling. Update each version explicitly rather than doing global replacement.
+
+## 0.3.0
+
+StatusEffectModule owns settings, update and reversible native masking lifecycle; StatusEffectData reads the game's HUD-filtered list through SEMan.GetHUDStatusEffects, native icon text and known finite lifetime. Effect polarity is conservative: explicit metadata and known internal identifiers only; unknown/modified effects are neutral. StatusEffectPolicy/EffectGridLayout are pure and tested. StatusEffectView owns a passive independent Core canvas and exposes its actual screen bounds; HudPlugin uses that to avoid summon collisions. No global placement system exists in Core 0.2.4 yet; placement is isolated for later migration. Native UI is restored if the API, container, layout or rendering cannot be validated. No changes to damage, status effects, or server state.

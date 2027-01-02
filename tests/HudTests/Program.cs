@@ -151,6 +151,56 @@ static class Program
         Check(PlayerHudLayout.Avoid(10,110,10,50,5,120,0,30,6)==36,"lift overlapping bottom slots");
         Check(PlayerHudLayout.Avoid(10,110,10,50,120,150,0,30,6)==10,"no lift on separate slot");
         Check(PlayerHudLayout.Timer(65.2f)=="1:06" && PlayerHudLayout.Timer(-5)=="0:00","food duration");
+        Check(StatusEffectPolicy.Classify("SE_Burning","","","")==EffectTone.Harmful,"burning negative");
+        Check(StatusEffectPolicy.Classify("custom","$se_poison_name","","")==EffectTone.Harmful,"poison token negative");
+        Check(StatusEffectPolicy.Classify("Wet(Clone)","","","")==EffectTone.Harmful,"wet clone negative");
+        Check(StatusEffectPolicy.Classify("GP_Queen","","","")==EffectTone.Beneficial,"power positive");
+        Check(StatusEffectPolicy.Classify("SE_Rested","","","")==EffectTone.Beneficial,"rested positive");
+        Check(StatusEffectPolicy.Classify("new-mod","","SE_Custom","Debuff")==EffectTone.Harmful,"explicit debuff");
+        Check(StatusEffectPolicy.Classify("new-mod","","SE_Custom","Buff")==EffectTone.Beneficial,"explicit buff");
+        Check(StatusEffectPolicy.Classify("new-mod","","SE_Custom","")==EffectTone.Neutral,"unknown neutral");
+        Check(StatusEffectPolicy.IsHarmful(EffectTone.Harmful)&&!StatusEffectPolicy.IsHarmful(EffectTone.Neutral),"separate harmful row");
+        var duration=new EffectTiming(60,15);
+        Check(duration.Known&&duration.Remaining==45&&duration.Fraction==.75f&&duration.Text=="0:45","known effect timing");
+        Check(new EffectTiming(60,70).Remaining==0,"expired effect");
+        Check(new EffectTiming(60,-5).Fraction==1,"elapsed clamped");
+        Check(!new EffectTiming(0,0).Known&&new EffectTiming(0,0).Text=="","permanent no timer");
+        Check(!new EffectTiming(float.NaN,0).Known&&!new EffectTiming(10,float.PositiveInfinity).Known,"invalid timers");
+        Check(new EffectGridLayout(0,0,8,56,4,0,0).Fits,"empty list no reserved space");
+        var grid=new EffectGridLayout(9,3,8,56,4,800,400);
+        Check(grid.Fits&&grid.FirstRows==2&&grid.SecondRows==1&&grid.Height==180,"separate wrapped groups");
+        Check(grid.X(false,8)==-28&&grid.Y(false,8)==-60,"last row centered");
+        Check(grid.Y(true,0)==-124&&grid.X(true,0)==-88,"negative group centered and spaced");
+        var negativeOnly=new EffectGridLayout(0,3,8,56,4,800,400);
+        Check(negativeOnly.Fits&&negativeOnly.Y(true,0)==0&&negativeOnly.Height==56,"no empty first group");
+        Check(!new EffectGridLayout(500,500,8,56,4,200,120).Fits,"overflow falls back rather than drops effects");
+        foreach(int first in new[]{0,1,7,9,16,30})
+        foreach(int second in new[]{0,1,3,10})
+        foreach(int cols in new[]{1,4,8,16})
+        foreach(int width in new[]{96,320,720})
+        {
+            var g=new EffectGridLayout(first,second,cols,64,4,width,460);
+            if(!g.Fits)continue;
+            Check(g.Width<=width+.001f&&g.Height<=460.001f&&g.Columns<=cols,"layout fits available area");
+            for(int group=0;group<2;group++)
+            {
+                int count=group==0?first:second;
+                for(int index=0;index<count;index++)
+                {
+                    bool bad=group==1;
+                    float gx=g.X(bad,index),gy=g.Y(bad,index);
+                    Check(gx>=-g.Width/2-.001f&&gx+g.Size<=g.Width/2+.001f&&gy<=.001f&&gy-g.Size>=-g.Height-.001f,
+                        "every centered tile inside its bounds");
+                    if(index>0&&index%g.Columns!=0)
+                        Check(gx>=g.X(bad,index-1)+g.Size+g.Gap-.001f,"no horizontal overlap");
+                }
+            }
+            if(first>0&&second>0)
+                Check(g.Y(true,0)<=g.Y(false,first-1)-g.Size-g.Gap,"no group overlap");
+        }
+        Check(SummonPolicy.AvoidTop(100,300,200,50,400,500,150,220,6)==200,"no horizontal collision");
+        Check(SummonPolicy.AvoidTop(100,300,200,50,180,240,100,140,6)==200,"no vertical collision");
+        Check(SummonPolicy.AvoidTop(100,300,200,50,180,240,170,220,6)==164,"summons below relocated effects only when needed");
         Console.WriteLine("Passed "+checks+" HUD policy checks.");
     }
 }

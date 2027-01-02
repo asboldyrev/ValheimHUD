@@ -76,6 +76,12 @@ namespace ValheimHUD
         // Icons keep their size unless the available width cannot even fit the row.
         internal static float FitSize(int count, float available, float size, float gap)
             => count <= 0 ? size : Math.Max(0, Math.Min(size, (available - (count - 1) * gap) / count));
+        // The relocated effects usually do not touch the summon area. Move
+        // down only when their actual boxes would overlap.
+        internal static float AvoidTop(float left,float right,float top,float height,
+            float effectLeft,float effectRight,float effectBottom,float effectTop,float gap)
+            =>left<effectRight+gap&&right>effectLeft-gap&&top>effectBottom-gap&&top-height<effectTop+gap
+                ?Math.Min(top,effectBottom-gap):top;
         internal static float Top(float mapTop, float? buffBottom, bool useVanilla, float gap)
             => useVanilla && buffBottom.HasValue ? Math.Min(mapTop, buffBottom.Value - gap) : mapTop;
     }

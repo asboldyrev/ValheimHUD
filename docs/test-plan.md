@@ -47,3 +47,8 @@
 
 ## 0.2.6
 - Install alongside ValheimModCore 0.2.4, replacing the previous HUD DLL. Confirm BepInEx loads ValheimHUD 0.2.6, the ValheimHUD tab appears in Mod settings, custom bars/food/power return and summon HUD works. Existing text-mode settings remain ignored.
+
+## 0.3.0
+- With Core 0.2.4, enable custom effects, test none, one, multiple and mixed beneficial/harmful effects, including wet, poison, frost, burning, rested/resting comfort, guardian effects, shield, mead cooldowns and permanent equipment effects. Compare to vanilla list; unknown effects remain neutral and no timed effect is silently dropped. Check timer/stack/comfort text and bar countdown; indefinite effects have no misleading timer bar.
+- Toggle live while effects are active; vanilla status icons must restore, no duplicate, disappearance or gameplay change. Test portals, death/respawn, hidden HUD, full map, menu, reconnect and other mods. Confirm native and custom guardian cooldown remain as before.
+- Resize 32–96, spacing 1–12, maximum columns 1–16 and offsets; check centered wrapping, group spacing, clipping, compact text and overflow fallback. Test UI scale and supported screen sizes. Check overlap with compass, weather, Inventory widgets; adjust offsets if necessary. With summons present, automatic placement follows vanilla if disabled, otherwise freed top area unless custom effect bounds intersect.

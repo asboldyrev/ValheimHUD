@@ -12,9 +12,10 @@ namespace ValheimHUD
     public sealed class HudPlugin : BaseUnityPlugin
     {
         public const string Guid = "asboldyrev.valheim.hud";
-        public const string Version = "0.2.6";
+        public const string Version = "0.3.0";
         private ModRegistration registration;
         private PlayerHudModule playerHud;
+        private StatusEffectModule effects;
         private ConfigEntry<bool> show;
         private ConfigEntry<int> size,gap,x,y;
         private ConfigEntry<ShieldDisplay> shield;
@@ -26,9 +27,7 @@ namespace ValheimHUD
         private Player lastPlayer;
         private float nextScan;
         private bool warned;
-        // The future custom status-effect module can set this when it owns
-        // (and has hidden) the vanilla buffs. No native buff changes in v0.1.
-        internal bool CustomBuffsActive { get; set; }
+        internal bool CustomBuffsActive => effects?.Active == true;
         private static string L(string en,string ru,string de) => ModCore.Translate(en,ru,de);
         private void Awake()
         {
@@ -53,10 +52,11 @@ namespace ValheimHUD
                 v==ShieldDisplay.Frame?L("Frame","Рамка","Rahmen"):L("Off","Не показывать","Aus"));
             section.AddChoice(placement,()=>L("Position","Положение","Position"),
                 new[]{SummonPlacement.Auto,SummonPlacement.Top},v=>
-                v==SummonPlacement.Auto?L("Under vanilla buffs","Под ванильными эффектами","Unter Statuseffekten"):
+                v==SummonPlacement.Auto?L("Automatic (avoid effects)","Автоматически (учитывать эффекты)","Automatisch (Effekte berücksichtigen)"):
                     L("Top (buff area)","Сверху (место эффектов)","Oben (Effektbereich)"));
             playerHud = new PlayerHudModule(Config, registration, m=>Logger.LogInfo(m), m=>Logger.LogWarning(m));
-            Logger.LogInfo("ValheimHUD "+Version+": client-only player and summon HUD.");
+            effects = new StatusEffectModule(Config, registration, m=>Logger.LogInfo(m), m=>Logger.LogWarning(m));
+            Logger.LogInfo("ValheimHUD "+Version+": client-only player, status effect and summon HUD.");
         }
         private ConfigEntry<int> Range(string label,int def,int min,int max) => Config.Bind("Summons",label,def,
             new ConfigDescription(label,new AcceptableValueRange<int>(min,max)));
@@ -67,6 +67,7 @@ namespace ValheimHUD
             {
                 var player = Player.m_localPlayer;
                 playerHud?.Tick(player);
+                effects?.Tick(player);
                 if (player != lastPlayer)
                 {
                     Reset();
@@ -83,7 +84,7 @@ namespace ValheimHUD
                 bool useVanilla = placement.Value == SummonPlacement.Auto && !CustomBuffsActive;
                 if (!anchor.TryGet(useVanilla,out var map,out var buffBottom))
                 { view.Hide(); return; }
-                view.Render(states,map,buffBottom,useVanilla,size.Value,gap.Value,x.Value,y.Value,shield.Value);
+                view.Render(states,map,buffBottom,useVanilla,size.Value,gap.Value,x.Value,y.Value,shield.Value,CustomBuffsActive?effects.Bounds:null);
                 warned = false;
             }
             catch (Exception e)
@@ -96,7 +97,7 @@ namespace ValheimHUD
         {
             tracker.Clear(); states = Array.Empty<SummonState>(); nextScan = 0; view.Reset();
         }
-        private void OnDisable() { playerHud?.Reset(); Reset(); }
-        private void OnDestroy() { playerHud?.Dispose(); registration?.Dispose(); view.Dispose(); tracker.Clear(); }
+        private void OnDisable() { effects?.Reset(); playerHud?.Reset(); Reset(); }
+        private void OnDestroy() { effects?.Dispose(); playerHud?.Dispose(); registration?.Dispose(); view.Dispose(); tracker.Clear(); }
     }
 }
