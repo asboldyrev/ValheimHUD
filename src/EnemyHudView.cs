@@ -77,7 +77,7 @@ namespace ValheimHUD
             rect.offsetMin=rect.offsetMax=Vector2.zero;
         }
         internal bool Draw(Card c,EnemyHudData data,Rect native,bool boss,int width,int offset,bool level,bool numbers,
-            bool shield,bool modifiers,bool neutral,bool effects,Rect? playerEffects)
+            bool shield,bool modifiers,bool multipliers,bool neutral,bool effects,Rect? playerEffects)
         {
             Ensure();float factor=canvas.Scale(ModCore.InterfaceScale);
             float sw=Screen.width/factor,sh=Screen.height/factor;
@@ -86,7 +86,7 @@ namespace ValheimHUD
             var mods=c.VisibleMods;mods.Clear();
             if(modifiers)foreach(var m in data.Modifiers)if(EnemyHudPolicy.Include(m.Factor,neutral))mods.Add(m);
             int effectCount=effects?data.Effects.Entries.Count:0;
-            var layout=new EnemyCardLayout(width,sw-8,boss,hasShield,mods.Count,effectCount);
+            var layout=new EnemyCardLayout(width,sw-8,boss,hasShield,mods.Count,effectCount,multipliers);
             if(layout.Height>sh-8)return false;
             float left=Mathf.Clamp(native.center.x/factor-layout.Width*.5f,4,sw-layout.Width-4);
             // For creatures grow upward from the native health bar; for
@@ -124,10 +124,19 @@ namespace ValheimHUD
             {
                 if(i==c.Modifiers.Count)c.Modifiers.Add(CreateModifier(c.Root));
                 var tile=c.Modifiers[i];tile.Root.gameObject.SetActive(true);
-                PlaceTop(tile.Root,layout.ModX(i,mods.Count),layout.ModY(i),EnemyCardLayout.ModifierWidth,EnemyCardLayout.ModifierHeight);
+                PlaceTop(tile.Root,layout.ModX(i,mods.Count),layout.ModY(i),layout.ModifierWidth,EnemyCardLayout.ModifierHeight);
                 var mod=mods[i];var tint=ResistanceColor(mod.Factor);
                 tile.Icon.sprite=icons.Get(DamageIcons[(int)mod.Damage]);tile.Icon.color=tint;
-                tile.Number.color=tint;Ui.Set(tile.Number,EnemyHudPolicy.Multiplier(mod.Factor));
+                tile.Number.gameObject.SetActive(multipliers);
+                // Square tiles use the same icon size and padding as the
+                // extended tiles, without reserving any space for a number.
+                float iconSize=EnemyCardLayout.ModifierIconSize;
+                float iconX=multipliers?3:(layout.ModifierWidth-iconSize)*.5f;
+                PlaceTop(tile.Icon.rectTransform,iconX,(EnemyCardLayout.ModifierHeight-iconSize)*.5f,iconSize,iconSize);
+                if(multipliers)
+                {
+                    tile.Number.color=tint;Ui.Set(tile.Number,EnemyHudPolicy.Multiplier(mod.Factor));
+                }
             }
             for(int i=mods.Count;i<c.Modifiers.Count;i++)c.Modifiers[i].Root.gameObject.SetActive(false);
             for(int i=0;i<effectCount;i++)

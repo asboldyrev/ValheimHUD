@@ -224,13 +224,15 @@ static class Program
         foreach(int width in new[]{160,240,400})
         foreach(bool boss in new[]{false,true})
         foreach(bool shield in new[]{false,true})
+        foreach(bool showMultipliers in new[]{false,true})
         foreach(int mods in new[]{0,1,4,8})
         foreach(int activeEffects in new[]{0,1,5,12,40})
         {
-            var e=new EnemyCardLayout(width,800,boss,shield,mods,activeEffects);
+            var e=new EnemyCardLayout(width,800,boss,shield,mods,activeEffects,showMultipliers);
             Check(e.Width<=800&&e.Height>0,"enemy card bounds");
+            Check(e.ModifierWidth==(showMultipliers?EnemyCardLayout.ModifierTextWidth:EnemyCardLayout.ModifierHeight),"modifier tiles match display mode");
             for(int i=0;i<mods;i++)
-                Check(e.ModX(i,mods)>=EnemyCardLayout.Pad-.001f&&e.ModX(i,mods)+EnemyCardLayout.ModifierWidth<=e.Width-EnemyCardLayout.Pad+.001f&&
+                Check(e.ModX(i,mods)>=EnemyCardLayout.Pad-.001f&&e.ModX(i,mods)+e.ModifierWidth<=e.Width-EnemyCardLayout.Pad+.001f&&
                     e.ModY(i)+EnemyCardLayout.ModifierHeight<=e.Height-EnemyCardLayout.Pad+.001f,"damage tile inside");
             for(int i=0;i<activeEffects;i++)
                 Check(e.EffectX(i,activeEffects)>=EnemyCardLayout.Pad-.001f&&e.EffectX(i,activeEffects)+EnemyCardLayout.EffectSize<=e.Width-EnemyCardLayout.Pad+.001f&&
@@ -238,6 +240,10 @@ static class Program
             if(mods>0&&activeEffects>0)
                 Check(e.EffectTop(0)>=e.ModY(mods-1)+EnemyCardLayout.ModifierHeight+EnemyCardLayout.Gap,"separate blocks");
         }
+        var iconOnly=new EnemyCardLayout(240,800,false,false,8,1,false);
+        var withNumbers=new EnemyCardLayout(240,800,false,false,8,1,true);
+        Check(iconOnly.ModRows==1&&withNumbers.ModRows>1&&iconOnly.Height<withNumbers.Height,"compact icon-only layout reduces card height");
+        Check(iconOnly.EffectY<withNumbers.EffectY,"effects move up after hiding coefficients");
         Console.WriteLine("Passed "+checks+" HUD policy checks.");
     }
 }

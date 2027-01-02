@@ -12,7 +12,7 @@ namespace ValheimHUD
     {
         private static EnemyHudModule current;
         private readonly EnemyHudView view=new EnemyHudView();
-        private readonly ConfigEntry<bool> enabled,level,numbers,barrier,modifiers,neutral,effects,onlyTarget;
+        private readonly ConfigEntry<bool> enabled,level,numbers,barrier,modifiers,multipliers,neutral,effects,onlyTarget;
         private readonly ConfigEntry<int> width,offset;
         private readonly Action<string> warn,info;
         private readonly Func<Rect?> playerEffects;
@@ -49,6 +49,7 @@ namespace ValheimHUD
             numbers=config.Bind("Enemy HUD","Show health numbers",true);
             barrier=config.Bind("Enemy HUD","Show magical barrier",true);
             modifiers=config.Bind("Enemy HUD","Show damage modifiers",true);
+            multipliers=config.Bind("Enemy HUD","Show damage multipliers",true);
             neutral=config.Bind("Enemy HUD","Show normal damage types",false);
             effects=config.Bind("Enemy HUD","Show active effects",true);
             onlyTarget=config.Bind("Enemy HUD","Details only on target",false);
@@ -60,6 +61,7 @@ namespace ValheimHUD
             section.AddToggle(numbers,()=>L("Show health numbers","Показывать значения здоровья","Gesundheitswerte anzeigen"));
             section.AddToggle(barrier,()=>L("Show magical barrier","Показывать магический барьер","Magische Barriere anzeigen"));
             section.AddToggle(modifiers,()=>L("Damage weaknesses and resistances","Уязвимости и сопротивления","Schwächen und Resistenzen"));
+            section.AddToggle(multipliers,()=>L("Show damage multipliers","Показывать коэффициенты урона","Schadensmultiplikatoren anzeigen"));
             section.AddToggle(neutral,()=>L("Include normal damage types","Показывать нейтральные типы урона","Normale Schadensarten anzeigen"));
             section.AddToggle(effects,()=>L("Show active effects","Показывать активные эффекты","Aktive Effekte anzeigen"));
             section.AddToggle(onlyTarget,()=>L("Details only on target","Подробности только у цели","Details nur am Ziel"));
@@ -143,7 +145,7 @@ namespace ValheimHUD
                         }
                         entry.Data.Alerted=candidate.Alerted;entry.Data.Aware=candidate.Aware;
                         if(!view.Draw(entry.Card,entry.Data,candidate.Anchor,candidate.Boss,width.Value,offset.Value,level.Value,numbers.Value,
-                            barrier.Value,details&&modifiers.Value,neutral.Value,details&&effects.Value,obstruction))continue;
+                            barrier.Value,details&&modifiers.Value,multipliers.Value,neutral.Value,details&&effects.Value,obstruction))continue;
                         // Never suppress a native bar unless its replacement
                         // has actually been prepared.
                         if(!entry.Mask.Hide())continue;

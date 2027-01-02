@@ -42,14 +42,15 @@ namespace ValheimHUD
     }
     internal readonly struct EnemyCardLayout
     {
-        internal const float Pad=4,Gap=3,TitleHeight=21,HealthHeight=20,ShieldHeight=13,ModifierWidth=56,ModifierHeight=23,EffectSize=36;
-        internal readonly float Width,Height;
+        internal const float Pad=4,Gap=3,TitleHeight=21,HealthHeight=20,ShieldHeight=13,ModifierTextWidth=56,ModifierHeight=23,ModifierIconSize=17,EffectSize=36;
+        internal readonly float Width,Height,ModifierWidth;
         internal readonly int ModColumns,EffectColumns,ModRows,EffectRows;
         internal readonly float ShieldY,ModifierY,EffectY;
-        internal EnemyCardLayout(float desiredWidth,float availableWidth,bool boss,bool shield,int modifiers,int effects)
+        internal EnemyCardLayout(float desiredWidth,float availableWidth,bool boss,bool shield,int modifiers,int effects,bool showMultipliers)
         {
             Width=Math.Max(0,Math.Min(availableWidth,boss?desiredWidth*1.6f:desiredWidth));
             float inner=Math.Max(0,Width-2*Pad);
+            ModifierWidth=showMultipliers?ModifierTextWidth:ModifierHeight;
             ModColumns=Math.Max(1,(int)Math.Floor((inner+Gap)/(ModifierWidth+Gap)));
             EffectColumns=Math.Max(1,(int)Math.Floor((inner+Gap)/(EffectSize+Gap)));
             ModRows=Rows(modifiers,ModColumns);EffectRows=Rows(effects,EffectColumns);

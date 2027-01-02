@@ -2,6 +2,7 @@
 
 ## 0.4.0 — experimental
 - Independent hostile creature HUD at native visible EnemyHud anchors: localized name, stars, current/max health, known magic barrier, explicit damage-type icons with resistance multipliers and locally available status effects. Neutral damage hidden by default; optional details-only-on-target and per-block settings.
+- Optional damage multipliers (on by default); icon-only mode uses compact square tiles, with unchanged resistance colors and automatic row reflow.
 - Reversible presentation masking; no extra target scan, player/tame/allied changes or gameplay modifications. Restore native on disable, failure, loading or disappearing native bar.
 - Status effects: default icon size 64; toggle separate debuff rows vs one mixed grid, preserving colors. Saved settings are retained.
 
